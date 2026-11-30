@@ -1,0 +1,41 @@
+{
+  "title": "Cotizaciones",
+  "loading": "Cargando cotizaciones...",
+  "error": "Error: {{message}}",
+  "errors": {
+    "fetchFailed": "No se pudieron obtener las cotizaciones",
+    "duplicateFailed": "No se pudo duplicar la cotización",
+    "deleteFailed": "No se pudo eliminar la cotización"
+  },
+  "actions": {
+    "mergeQuotes": "Unir cotizaciones",
+    "newQuote": "Nueva cotización",
+    "createQuote": "Crear cotización",
+    "view": "Ver cotización",
+    "edit": "Editar cotización",
+    "duplicate": "Duplicar cotización",
+    "delete": "Eliminar cotización",
+    "cancel": "Cancelar"
+  },
+  "empty": {
+    "message": "No se encontraron cotizaciones. Crea tu primera cotización para comenzar."
+  },
+  "table": {
+    "quoteNumber": "Folio",
+    "title": "Título",
+    "customer": "Cliente",
+    "date": "Fecha",
+    "total": "Total",
+    "actions": "Acciones"
+  },
+  "deleteDialog": {
+    "title": "Eliminar cotización",
+    "message": "¿Seguro que quieres eliminar esta cotización? Esta acción no se puede deshacer.",
+    "confirm": "Eliminar"
+  },
+  "filter": {
+    "label": "Filtrar por {{column}}",
+    "clear": "Limpiar",
+    "apply": "Aplicar"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "title": "Quotes",
+  "loading": "Loading quotes...",
+  "error": "Error: {{message}}",
+  "errors": {
+    "fetchFailed": "Failed to fetch quotes",
+    "duplicateFailed": "Failed to duplicate quote",
+    "deleteFailed": "Failed to delete quote"
+  },
+  "actions": {
+    "mergeQuotes": "Merge quotes",
+    "newQuote": "New Quote",
+    "createQuote": "Create Quote",
+    "view": "View Quote",
+    "edit": "Edit Quote",
+    "duplicate": "Duplicate Quote",
+    "delete": "Delete Quote",
+    "cancel": "Cancel"
+  },
+  "empty": {
+    "message": "No quotes found. Create your first quote to get started."
+  },
+  "table": {
+    "quoteNumber": "Quote #",
+    "title": "Title",
+    "customer": "Customer",
+    "date": "Date",
+    "total": "Total",
+    "actions": "Actions"
+  },
+  "deleteDialog": {
+    "title": "Delete Quote",
+    "message": "Are you sure you want to delete this quote? This action cannot be undone.",
+    "confirm": "Delete"
+  },
+  "filter": {
+    "label": "Filter by {{column}}",
+    "clear": "Clear",
+    "apply": "Apply"
+  }
+}

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useContext } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Box,
   Button,
@@ -38,6 +39,7 @@ import {
 import SettingsContext from '../context/SettingsContext';
 
 function HardwarePage() {
+  const { t } = useTranslation('hardware');
   const [hardware, setHardware] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -45,15 +47,15 @@ function HardwarePage() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [currentHardware, setCurrentHardware] = useState(null);
   const [tabValue, setTabValue] = useState(0);
-  
+
   // Sorting state
   const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
-  
+
   // Filtering state
   const [filterConfig, setFilterConfig] = useState({});
   const [filterAnchorEl, setFilterAnchorEl] = useState(null);
   const [currentFilterColumn, setCurrentFilterColumn] = useState(null);
-  
+
   const { settings } = useContext(SettingsContext);
 
   // Form state
@@ -70,7 +72,7 @@ function HardwarePage() {
       try {
         const response = await fetch('/api/hardware');
         if (!response.ok) {
-          throw new Error('Failed to fetch hardware');
+          throw new Error(t('errors.fetch'));
         }
         const data = await response.json();
         setHardware(data);
@@ -128,12 +130,12 @@ function HardwarePage() {
   // Handle form submission
   const handleSubmit = async () => {
     try {
-      const url = currentHardware 
-        ? `/api/hardware/${currentHardware.id}` 
+      const url = currentHardware
+        ? `/api/hardware/${currentHardware.id}`
         : '/api/hardware';
-      
+
       const method = currentHardware ? 'PUT' : 'POST';
-      
+
       const response = await fetch(url, {
         method,
         headers: {
@@ -141,13 +143,13 @@ function HardwarePage() {
         },
         body: JSON.stringify(formData),
       });
-      
+
       if (!response.ok) {
-        throw new Error(`Failed to ${currentHardware ? 'update' : 'create'} hardware item`);
+        throw new Error(t(currentHardware ? 'errors.update' : 'errors.create'));
       }
-      
+
       const data = await response.json();
-      
+
       if (currentHardware) {
         // Update hardware in list
         setHardware(hardware.map(h => h.id === data.id ? data : h));
@@ -155,7 +157,7 @@ function HardwarePage() {
         // Add new hardware to list
         setHardware([data, ...hardware]);
       }
-      
+
       handleCloseDialog();
     } catch (error) {
       console.error('Error saving hardware:', error);
@@ -178,17 +180,17 @@ function HardwarePage() {
   // Handle hardware deletion
   const handleDeleteHardware = async () => {
     if (!currentHardware) return;
-    
+
     try {
       const response = await fetch(`/api/hardware/${currentHardware.id}`, {
         method: 'DELETE',
       });
-      
+
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to delete hardware item');
+        throw new Error(errorData.error || t('errors.delete'));
       }
-      
+
       // Remove deleted hardware from the list
       setHardware(hardware.filter(h => h.id !== currentHardware.id));
       handleCloseDeleteDialog();
@@ -205,13 +207,13 @@ function HardwarePage() {
       const response = await fetch(`/api/hardware/${item.id}/toggle-status`, {
         method: 'PATCH',
       });
-      
+
       if (!response.ok) {
-        throw new Error('Failed to update hardware status');
+        throw new Error(t('errors.toggleStatus'));
       }
-      
+
       const updatedHardware = await response.json();
-      
+
       // Update hardware in list
       setHardware(hardware.map(h => h.id === updatedHardware.id ? updatedHardware : h));
     } catch (error) {
@@ -230,7 +232,7 @@ function HardwarePage() {
   if (loading) {
     return (
       <Box sx={{ p: 3 }}>
-        <Typography>Loading hardware...</Typography>
+        <Typography>{t('loading')}</Typography>
       </Box>
     );
   }
@@ -238,7 +240,7 @@ function HardwarePage() {
   if (error) {
     return (
       <Box sx={{ p: 3 }}>
-        <Typography color="error">Error: {error}</Typography>
+        <Typography color="error">{t('error', { message: error })}</Typography>
       </Box>
     );
   }
@@ -254,7 +256,7 @@ function HardwarePage() {
           }
           return parseFloat(b[sortConfig.key]) - parseFloat(a[sortConfig.key]);
         }
-        
+
         // Handle string fields
         if (a[sortConfig.key] < b[sortConfig.key]) {
           return sortConfig.direction === 'asc' ? -1 : 1;
@@ -267,7 +269,7 @@ function HardwarePage() {
     }
     return data;
   };
-  
+
   // Request sort handler
   const requestSort = (key) => {
     let direction = 'asc';
@@ -276,17 +278,17 @@ function HardwarePage() {
     }
     setSortConfig({ key, direction });
   };
-  
+
   // Filter handlers
   const handleFilterClick = (event, column) => {
     setCurrentFilterColumn(column);
     setFilterAnchorEl(event.currentTarget);
   };
-  
+
   const handleFilterClose = () => {
     setFilterAnchorEl(null);
   };
-  
+
   const handleFilterChange = (event) => {
     const { value } = event.target;
     setFilterConfig(prev => ({
@@ -294,7 +296,7 @@ function HardwarePage() {
       [currentFilterColumn]: value
     }));
   };
-  
+
   const handleFilterClear = () => {
     setFilterConfig(prev => {
       const newConfig = { ...prev };
@@ -303,22 +305,22 @@ function HardwarePage() {
     });
     handleFilterClose();
   };
-  
+
   // Filter hardware based on active tab and filter config
   const filteredHardware = hardware.filter(item => {
     // First filter by tab (active/archived)
     if (tabValue === 0 && item.status !== 'Active') return false;
     if (tabValue === 1 && item.status !== 'Archived') return false;
-    
+
     // Then apply column filters
     return Object.entries(filterConfig).every(([key, value]) => {
       if (!value) return true;
-      
+
       const itemValue = String(item[key]).toLowerCase();
       return itemValue.includes(value.toLowerCase());
     });
   });
-  
+
   // Apply sorting to filtered data
   const sortedHardware = sortedData(filteredHardware);
 
@@ -326,21 +328,21 @@ function HardwarePage() {
     <Box>
       <Box sx={{ mb: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <Typography variant="h4" component="h1">
-          Hardware Management
+          {t('title')}
         </Typography>
         <Button
           variant="contained"
           startIcon={<AddIcon />}
           onClick={handleAddHardware}
         >
-          Add Hardware
+          {t('actions.add')}
         </Button>
       </Box>
 
       <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 2 }}>
         <Tabs value={tabValue} onChange={handleTabChange}>
-          <Tab label="Active" />
-          <Tab label="Archived" />
+          <Tab label={t('tabs.active')} />
+          <Tab label={t('tabs.archived')} />
         </Tabs>
       </Box>
 
@@ -348,9 +350,9 @@ function HardwarePage() {
         <Card sx={{ mb: 4, backgroundColor: 'background.paper' }}>
           <CardContent>
             <Typography variant="h6" align="center" sx={{ py: 4 }}>
-              {tabValue === 0 
-                ? 'No active hardware items found. Add hardware to get started.' 
-                : 'No archived hardware items found.'}
+              {tabValue === 0
+                ? t('empty.active')
+                : t('empty.archived')}
             </Typography>
             {tabValue === 0 && (
               <Box sx={{ display: 'flex', justifyContent: 'center' }}>
@@ -359,7 +361,7 @@ function HardwarePage() {
                   startIcon={<AddIcon />}
                   onClick={handleAddHardware}
                 >
-                  Add Hardware
+                  {t('actions.add')}
                 </Button>
               </Box>
             )}
@@ -373,7 +375,7 @@ function HardwarePage() {
                 <TableCell>
                   <Box sx={{ display: 'flex', alignItems: 'center' }}>
                     <Box sx={{ cursor: 'pointer' }} onClick={() => requestSort('name')}>
-                      Name
+                      {t('table.name')}
                       {sortConfig.key === 'name' && (
                         sortConfig.direction === 'asc' ? <ArrowUpIcon fontSize="small" /> : <ArrowDownIcon fontSize="small" />
                       )}
@@ -386,7 +388,7 @@ function HardwarePage() {
                 <TableCell>
                   <Box sx={{ display: 'flex', alignItems: 'center' }}>
                     <Box sx={{ cursor: 'pointer' }} onClick={() => requestSort('unit_price')}>
-                      Unit Price
+                      {t('table.unitPrice')}
                       {sortConfig.key === 'unit_price' && (
                         sortConfig.direction === 'asc' ? <ArrowUpIcon fontSize="small" /> : <ArrowDownIcon fontSize="small" />
                       )}
@@ -396,8 +398,8 @@ function HardwarePage() {
                     </IconButton>
                   </Box>
                 </TableCell>
-                <TableCell>Link</TableCell>
-                <TableCell align="center">Actions</TableCell>
+                <TableCell>{t('table.link')}</TableCell>
+                <TableCell align="center">{t('table.actions')}</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -413,12 +415,12 @@ function HardwarePage() {
                         size="small"
                         color="primary"
                         onClick={() => handleOpenLink(item.link)}
-                        title="Open Link"
+                        title={t('tooltips.openLink')}
                       >
                         <LinkIcon />
                       </IconButton>
                     ) : (
-                      <Typography variant="body2" color="text.secondary">No link</Typography>
+                      <Typography variant="body2" color="text.secondary">{t('table.noLink')}</Typography>
                     )}
                   </TableCell>
                   <TableCell align="center" sx={{ whiteSpace: 'nowrap' }}>
@@ -426,7 +428,7 @@ function HardwarePage() {
                       color="primary"
                       size="small"
                       onClick={() => handleEditHardware(item)}
-                      title="Edit Hardware"
+                      title={t('tooltips.edit')}
                     >
                       <EditIcon />
                     </IconButton>
@@ -434,7 +436,7 @@ function HardwarePage() {
                       color="primary"
                       size="small"
                       onClick={() => handleToggleArchive(item)}
-                      title={item.status === 'Active' ? 'Archive Hardware' : 'Unarchive Hardware'}
+                      title={item.status === 'Active' ? t('tooltips.archive') : t('tooltips.unarchive')}
                     >
                       {item.status === 'Active' ? <ArchiveIcon /> : <UnarchiveIcon />}
                     </IconButton>
@@ -442,7 +444,7 @@ function HardwarePage() {
                       color="error"
                       size="small"
                       onClick={() => handleDeleteClick(item)}
-                      title="Delete Hardware"
+                      title={t('tooltips.delete')}
                     >
                       <DeleteIcon />
                     </IconButton>
@@ -456,24 +458,24 @@ function HardwarePage() {
 
       {/* Add/Edit Hardware Dialog */}
       <Dialog open={dialogOpen} onClose={handleCloseDialog} maxWidth="sm" fullWidth>
-        <DialogTitle>{currentHardware ? 'Edit Hardware' : 'Add New Hardware'}</DialogTitle>
+        <DialogTitle>{currentHardware ? t('dialog.editTitle') : t('dialog.addTitle')}</DialogTitle>
         <DialogContent>
           <Grid container spacing={2} sx={{ mt: 1 }}>
             <Grid item xs={12}>
               <TextField
                 name="name"
-                label="Name"
+                label={t('form.name')}
                 value={formData.name}
                 onChange={handleInputChange}
                 fullWidth
                 required
-                placeholder="e.g., M3 Hex Bolt, LED Strip"
+                placeholder={t('form.namePlaceholder')}
               />
             </Grid>
             <Grid item xs={12}>
               <TextField
                 name="unit_price"
-                label="Unit Price"
+                label={t('form.unitPrice')}
                 type="number"
                 value={formData.unit_price}
                 onChange={handleInputChange}
@@ -487,18 +489,18 @@ function HardwarePage() {
             <Grid item xs={12}>
               <TextField
                 name="link"
-                label="Link (optional)"
+                label={t('form.linkOptional')}
                 value={formData.link}
                 onChange={handleInputChange}
                 fullWidth
-                placeholder="e.g., https://amazon.com/..."
+                placeholder={t('form.linkPlaceholder')}
               />
             </Grid>
           </Grid>
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleCloseDialog}>Cancel</Button>
-          <Button onClick={handleSubmit} variant="contained">Save</Button>
+          <Button onClick={handleCloseDialog}>{t('actions.cancel')}</Button>
+          <Button onClick={handleSubmit} variant="contained">{t('actions.save')}</Button>
         </DialogActions>
       </Dialog>
 
@@ -507,20 +509,20 @@ function HardwarePage() {
         open={deleteDialogOpen}
         onClose={handleCloseDeleteDialog}
       >
-        <DialogTitle>Delete Hardware</DialogTitle>
+        <DialogTitle>{t('deleteDialog.title')}</DialogTitle>
         <DialogContent>
           <Typography>
-            Are you sure you want to delete the hardware "{currentHardware?.name}"? This action cannot be undone.
+            {t('deleteDialog.message', { name: currentHardware?.name })}
           </Typography>
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleCloseDeleteDialog}>Cancel</Button>
+          <Button onClick={handleCloseDeleteDialog}>{t('actions.cancel')}</Button>
           <Button onClick={handleDeleteHardware} color="error">
-            Delete
+            {t('actions.delete')}
           </Button>
         </DialogActions>
       </Dialog>
-      
+
       {/* Filter Popover */}
       <Popover
         open={Boolean(filterAnchorEl)}
@@ -533,7 +535,9 @@ function HardwarePage() {
       >
         <Box sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1, minWidth: 200 }}>
           <TextField
-            label={`Filter by ${currentFilterColumn}`}
+            label={t('filter.by', {
+              column: currentFilterColumn === 'unit_price' ? t('table.unitPrice') : t('table.name')
+            })}
             value={filterConfig[currentFilterColumn] || ''}
             onChange={handleFilterChange}
             variant="outlined"
@@ -542,10 +546,10 @@ function HardwarePage() {
           />
           <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
             <Button size="small" onClick={handleFilterClear} color="error">
-              Clear
+              {t('actions.clear')}
             </Button>
             <Button size="small" onClick={handleFilterClose} variant="contained">
-              Apply
+              {t('actions.apply')}
             </Button>
           </Box>
         </Box>

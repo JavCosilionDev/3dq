@@ -8,27 +8,61 @@ const FORBIDDEN_TEXT = [
   '1/1',
 ];
 
-const LABELS = {
-  brand: 'Impremática',
-  printNumber: 'Impresión #',
-  client: 'Cliente',
-  date: 'Fecha',
-  model: 'Modelo',
-  quantity: 'Cantidad',
-  description: 'Descripción',
-  price: 'Precio',
-  duration: 'Duración de impresión',
-  preparation: 'Preparación',
-  postProcessing: 'Procesamiento posterior',
-  subtotal: 'Subtotal',
-  discount: 'Descuento',
-  subtotalAfterDiscount: 'Subtotal con descuento',
-  subtotalWithTax: 'Subtotal (con IVA)',
-  tax: 'IVA',
-  shipping: 'Envío',
-  total: 'Total',
-  shippingNote: 'Entrega estimada: 2 días hábiles en promedio.',
+const LABELS_BY_LOCALE = {
+  es: {
+    brand: 'Impremática',
+    printNumber: 'Impresión #',
+    client: 'Cliente',
+    date: 'Fecha',
+    model: 'Modelo',
+    quantity: 'Cantidad',
+    description: 'Descripción',
+    price: 'Precio',
+    duration: 'Duración de impresión',
+    preparation: 'Preparación',
+    postProcessing: 'Procesamiento posterior',
+    subtotal: 'Subtotal',
+    discount: 'Descuento',
+    subtotalAfterDiscount: 'Subtotal con descuento',
+    subtotalWithTax: 'Subtotal (con IVA)',
+    tax: 'IVA',
+    shipping: 'Envío',
+    total: 'Total',
+    purge: 'purga',
+    gift: 'regalo',
+    shippingNote: 'Entrega estimada: 2 días hábiles en promedio.',
+  },
+  en: {
+    brand: 'Impremática',
+    printNumber: 'Print #',
+    client: 'Client',
+    date: 'Date',
+    model: 'Model',
+    quantity: 'Quantity',
+    description: 'Description',
+    price: 'Price',
+    duration: 'Print duration',
+    preparation: 'Preparation',
+    postProcessing: 'Post-processing',
+    subtotal: 'Subtotal',
+    discount: 'Discount',
+    subtotalAfterDiscount: 'Subtotal after discount',
+    subtotalWithTax: 'Subtotal (with tax)',
+    tax: 'Tax',
+    shipping: 'Shipping',
+    total: 'Total',
+    purge: 'purge',
+    gift: 'gift',
+    shippingNote: 'Estimated delivery: 2 business days on average.',
+  },
 };
+
+const LABELS = LABELS_BY_LOCALE.es;
+
+function getLabels(locale) {
+  return LABELS_BY_LOCALE[locale] || LABELS;
+}
+
 
 function sanitizeMaterial(value, fallback = 'PLA') {
   const cleaned = String(value || '')
@@ -62,4 +96,4 @@ function findForbiddenText(value, path = 'document') {
   return null;
 }
 
-module.exports = { FORBIDDEN_TEXT, LABELS, sanitizeMaterial, findForbiddenText };
+module.exports = { FORBIDDEN_TEXT, LABELS, LABELS_BY_LOCALE, getLabels, sanitizeMaterial, findForbiddenText };

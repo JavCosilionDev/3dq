@@ -1,0 +1,97 @@
+{
+  "title": "Gestión de filamentos",
+  "loading": "Cargando filamentos...",
+  "error": "Error: {{message}}",
+  "actions": {
+    "add": "Agregar filamento",
+    "edit": "Editar filamento",
+    "archive": "Archivar filamento",
+    "unarchive": "Desarchivar filamento",
+    "delete": "Eliminar filamento",
+    "sync": "Sincronizar con Spoolman",
+    "syncing": "Sincronizando..."
+  },
+  "tabs": {
+    "active": "Activos",
+    "archived": "Archivados"
+  },
+  "empty": {
+    "active": "No se encontraron filamentos activos. Agrega un filamento para comenzar.",
+    "archived": "No se encontraron filamentos archivados."
+  },
+  "table": {
+    "color": "Color",
+    "name": "Nombre del filamento",
+    "type": "Tipo",
+    "diameter": "Diámetro",
+    "spoolWeight": "Peso del carrete",
+    "spoolPrice": "Precio del carrete",
+    "pricePerKg": "Precio/kg",
+    "actions": "Acciones",
+    "tone": "Tono"
+  },
+  "units": {
+    "mm": "mm",
+    "g": "g",
+    "gPerCm3": "g/cm³"
+  },
+  "values": {
+    "millimeters": "{{value}} mm",
+    "grams": "{{value}} g"
+  },
+  "dialog": {
+    "addTitle": "Agregar filamento",
+    "editTitle": "Editar filamento",
+    "name": "Nombre del filamento",
+    "namePlaceholder": "p. ej., Jayo PLA+ Azul",
+    "materialType": "Tipo de material",
+    "materialTypePlaceholder": "p. ej., PLA, ABS, PETG",
+    "diameter": "Diámetro",
+    "spoolWeight": "Peso del carrete",
+    "spoolPrice": "Precio del carrete",
+    "density": "Densidad (opcional)",
+    "pricePerKg": "Precio por kg",
+    "color": "Color",
+    "link": "Enlace (opcional)",
+    "linkPlaceholder": "p. ej., https://amazon.com/...",
+    "spoolmanSynced": "Sincronizado con Spoolman",
+    "yes": "Sí",
+    "no": "No",
+    "delete": "Eliminar",
+    "archive": "Archivar",
+    "unarchive": "Desarchivar",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "colorPlaceholder": "p. ej., Azul",
+    "tone": "Tono"
+  },
+  "deleteDialog": {
+    "title": "Confirmar eliminación",
+    "message": "¿Estás seguro de que deseas eliminar este filamento?",
+    "note": "Nota: Esto eliminará permanentemente \"{{name}}\" de la base de datos.",
+    "cancel": "Cancelar",
+    "delete": "Eliminar"
+  },
+  "filter": {
+    "label": "Filtrar por {{column}}",
+    "clear": "Limpiar",
+    "apply": "Aplicar"
+  },
+  "spoolmanWarning": {
+    "title": "Si guardas, se desvinculará este carrete de Spoolman.",
+    "message": "Asegúrate de que realmente quieres hacerlo. Si el carrete original aún existe en Spoolman, la próxima vez que sincronices se volverá a importar y podrías terminar con un duplicado. Lo ideal es hacer el cambio directamente en Spoolman.",
+    "cancel": "Cancelar",
+    "confirm": "Entiendo"
+  },
+  "messages": {
+    "syncSuccess": "{{message}}. Agregados: {{added}}, Actualizados: {{updated}}"
+  },
+  "errors": {
+    "fetch": "No se pudieron cargar los filamentos",
+    "create": "No se pudo crear el filamento",
+    "update": "No se pudo actualizar el filamento",
+    "delete": "No se pudo eliminar el filamento",
+    "toggleStatus": "No se pudo cambiar el estado del filamento",
+    "sync": "No se pudieron sincronizar los carretes de Spoolman"
+  }
+}

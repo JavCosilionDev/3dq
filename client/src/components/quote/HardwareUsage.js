@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Grid,
   TextField,
@@ -25,6 +26,8 @@ function HardwareUsage({
   setQuoteHardware,
   currencySymbol
 }) {
+  const { t } = useTranslation('quoteBuilder');
+
   const addHardwareItem = () => {
     if (hardwareItems.length === 0) return;
 
@@ -106,9 +109,9 @@ function HardwareUsage({
     <Paper sx={{ p: { xs: 2, sm: 2.5 }, mb: 2, borderRadius: 2 }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 2, flexWrap: 'wrap', mb: 2 }}>
         <Box>
-          <Typography variant="h6">Hardware</Typography>
+          <Typography variant="h6">{t('hardware.title')}</Typography>
           <Typography variant="caption" color="text.secondary">
-            Piezas adicionales, cantidad y costo unitario.
+            {t('hardware.description')}
           </Typography>
         </Box>
         <Button
@@ -118,19 +121,19 @@ function HardwareUsage({
           onClick={addHardwareItem}
           disabled={noHardwareAvailable}
         >
-          Agregar hardware
+          {t('hardware.add')}
         </Button>
       </Box>
 
       {noHardwareAvailable && (
         <Typography color="text.secondary" variant="body2" sx={{ py: 2 }}>
-          No hay hardware disponible. Agrega piezas en la sección de Hardware.
+          {t('hardware.noItemsAvailable')}
         </Typography>
       )}
 
       {!noHardwareAvailable && quoteHardware.length === 0 && (
         <Typography color="text.secondary" variant="body2" sx={{ py: 2 }}>
-          Esta cotización no tiene hardware agregado.
+          {t('hardware.empty')}
         </Typography>
       )}
 
@@ -148,12 +151,12 @@ function HardwareUsage({
           <Grid container spacing={1.5} alignItems="center">
             <Grid item xs={12} sm={6} md={6}>
               <FormControl fullWidth size="small">
-                <InputLabel id={`hardware-label-${item.id}`}>Hardware</InputLabel>
+                <InputLabel id={`hardware-label-${item.id}`}>{t('hardware.label')}</InputLabel>
                 <Select
                   labelId={`hardware-label-${item.id}`}
                   value={item.hardware_id}
                   onChange={(e) => handleHardwareChange(item.id, e.target.value)}
-                  label="Hardware"
+                  label={t('hardware.label')}
                   endAdornment={
                     <InputAdornment position="end">
                       <IconButton
@@ -161,7 +164,7 @@ function HardwareUsage({
                         onClick={() => openHardwareLink(item.hardware_id)}
                         edge="end"
                         disabled={!hardwareItems.find(h => h.id === item.hardware_id)?.link}
-                        aria-label="Abrir enlace del hardware"
+                        aria-label={t('hardware.openLink')}
                       >
                         <LinkIcon fontSize="small" />
                       </IconButton>
@@ -179,7 +182,7 @@ function HardwareUsage({
 
             <Grid item xs={4} sm={2} md={1}>
               <TextField
-                label="Cantidad"
+                label={t('hardware.quantity')}
                 type="number"
                 size="small"
                 value={item.quantity}
@@ -191,7 +194,7 @@ function HardwareUsage({
 
             <Grid item xs={8} sm={2} md={2}>
               <TextField
-                label="Precio unitario"
+                label={t('hardware.unitPrice')}
                 type="number"
                 size="small"
                 value={item.unit_price}
@@ -213,7 +216,7 @@ function HardwareUsage({
               <IconButton
                 color="error"
                 onClick={() => removeHardwareItem(item.id)}
-                aria-label="Quitar hardware"
+                aria-label={t('hardware.remove')}
               >
                 <DeleteIcon />
               </IconButton>
@@ -224,10 +227,10 @@ function HardwareUsage({
 
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, flexWrap: 'wrap', mt: 1 }}>
         <Typography variant="caption" color="text.secondary">
-          {quoteHardware.length} {quoteHardware.length === 1 ? 'pieza' : 'piezas'}
+          {t('hardware.count', { count: quoteHardware.length })}
         </Typography>
         <Typography variant="subtitle1" fontWeight="medium">
-          Total hardware: {currencySymbol}{totalHardwareCost.toFixed(2)}
+          {t('hardware.total', { value: `${currencySymbol}${totalHardwareCost.toFixed(2)}` })}
         </Typography>
       </Box>
     </Paper>

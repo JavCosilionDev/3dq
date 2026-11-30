@@ -1,0 +1,74 @@
+{
+  "title": "Gestión de impresoras",
+  "loading": "Cargando impresoras...",
+  "error": "Error: {{message}}",
+  "addPrinter": "Agregar impresora",
+  "actions": {
+    "edit": "Editar impresora",
+    "archive": "Archivar impresora",
+    "unarchive": "Desarchivar impresora",
+    "delete": "Eliminar impresora"
+  },
+  "tabs": {
+    "active": "Activas",
+    "archived": "Archivadas"
+  },
+  "empty": {
+    "active": "No se encontraron impresoras activas. Agrega una impresora para comenzar.",
+    "archived": "No se encontraron impresoras archivadas."
+  },
+  "table": {
+    "name": "Nombre",
+    "materialDiameter": "Diámetro del material",
+    "price": "Precio",
+    "depreciationTime": "Tiempo de depreciación",
+    "serviceCost": "Costo de servicio",
+    "powerUsage": "Consumo de energía",
+    "depreciationPerHour": "Depreciación/hora",
+    "actions": "Acciones"
+  },
+  "units": {
+    "mm": "mm",
+    "hours": "hrs",
+    "watts": "W"
+  },
+  "values": {
+    "millimeters": "{{value}} mm",
+    "hours": "{{value}} hrs",
+    "watts": "{{value}} W"
+  },
+  "dialog": {
+    "addTitle": "Agregar impresora",
+    "editTitle": "Editar impresora",
+    "name": "Nombre",
+    "namePlaceholder": "p. ej., Prusa MK3S+, Bambu X1C",
+    "materialDiameter": "Diámetro del material",
+    "price": "Precio de la impresora",
+    "depreciationTime": "Tiempo de depreciación",
+    "serviceCost": "Costo de servicio",
+    "powerUsage": "Consumo de energía",
+    "powerUsageHelper": "Consumo promedio de energía en watts durante la impresión",
+    "depreciationPerHour": "Depreciación por hora",
+    "cancel": "Cancelar",
+    "save": "Guardar"
+  },
+  "deleteDialog": {
+    "title": "Eliminar impresora",
+    "message": "¿Estás seguro de que deseas eliminar la impresora \"{{name}}\"? Esta acción no se puede deshacer.",
+    "note": "Nota: No puedes eliminar una impresora que se use en alguna cotización. Considera archivarla en su lugar.",
+    "cancel": "Cancelar",
+    "delete": "Eliminar"
+  },
+  "filter": {
+    "label": "Filtrar por {{column}}",
+    "clear": "Limpiar",
+    "apply": "Aplicar"
+  },
+  "errors": {
+    "fetch": "No se pudieron cargar las impresoras",
+    "create": "No se pudo crear la impresora",
+    "update": "No se pudo actualizar la impresora",
+    "delete": "No se pudo eliminar la impresora",
+    "toggleStatus": "No se pudo actualizar el estado de la impresora"
+  }
+}

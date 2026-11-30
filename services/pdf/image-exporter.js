@@ -44,6 +44,8 @@ function writeAtomic(filePath, contents) {
 async function exportQuotePng(db, quoteId, inputDocument = null) {
   const settings = getSettings(db);
   const templateVersion = settings.pdf_template_version || 'imprematica-v1';
+  const documentLocale = ['en', 'es'].includes(settings.pdf_language) ? settings.pdf_language : 'es';
+  const templateKey = `${templateVersion}-${documentLocale}`;
   const stored = inputDocument || buildDocument(db, quoteId);
   const { document, totals } = normalizeDocument({
     ...stored,
@@ -57,7 +59,7 @@ async function exportQuotePng(db, quoteId, inputDocument = null) {
   ensureDirectories();
 
   const filename = `${document.folio_salida}.png`;
-  const payloadHash = hashPayload(document, `${templateVersion}-png`);
+  const payloadHash = hashPayload(document, `${templateKey}-png`);
   const currentPath = path.join(CURRENT_DIR, filename);
   const latest = db.prepare(`
     SELECT * FROM quote_image_exports
@@ -79,7 +81,8 @@ async function exportQuotePng(db, quoteId, inputDocument = null) {
   const audit = {
     document,
     totals,
-    template_version: templateVersion,
+    template_version: templateKey,
+    locale: documentLocale,
     payload_hash: payloadHash,
     filename,
     generated_at: new Date().toISOString(),
@@ -90,7 +93,7 @@ async function exportQuotePng(db, quoteId, inputDocument = null) {
     INSERT INTO quote_image_exports (
       quote_id, folio, filename, payload_hash, template_version
     ) VALUES (?, ?, ?, ?, ?)
-  `).run(Number(quoteId), document.folio_salida, filename, payloadHash, templateVersion);
+  `).run(Number(quoteId), document.folio_salida, filename, payloadHash, templateKey);
 
   return { filename, folio: document.folio_salida, reused: false, path: currentPath };
 }

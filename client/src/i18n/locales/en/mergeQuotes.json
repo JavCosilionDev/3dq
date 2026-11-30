@@ -1,0 +1,31 @@
+{
+  "title": "Merge quotes",
+  "back": "Back",
+  "errors": {
+    "load": "Could not load the quotes",
+    "merge": "Could not merge the quotes"
+  },
+  "selection": {
+    "title": "Select two or more quotes",
+    "folio": "Quote no.",
+    "model": "Model",
+    "customer": "Customer",
+    "total": "Total"
+  },
+  "document": {
+    "title": "Merged document details",
+    "titleLabel": "Title",
+    "titleHelper": "If left empty, the selected models are merged",
+    "customer": "Customer",
+    "issueDate": "Issue date",
+    "targetTotal": "Target total",
+    "targetTotalHelper": "Empty = sum of the quotes",
+    "shipping": "Shipping",
+    "deliveryNote": "Delivery note"
+  },
+  "actions": {
+    "merging": "Merging...",
+    "merge_one": "Merge {{count}} quote",
+    "merge_other": "Merge {{count}} quotes"
+  }
+}

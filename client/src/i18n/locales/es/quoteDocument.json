@@ -1,0 +1,103 @@
+{
+  "title": "Documento PDF",
+  "actions": {
+    "save": "Guardar",
+    "saving": "Guardando...",
+    "generating": "Generando...",
+    "downloadPng": "Descargar PNG",
+    "saveAndGeneratePdf": "Guardar y generar PDF"
+  },
+  "sections": {
+    "documentData": "Datos del documento",
+    "documentLines": "Líneas del documento",
+    "calculatedTotals": "Totales calculados",
+    "images": "Imágenes",
+    "preview": "Vista previa"
+  },
+  "fields": {
+    "issueDate": "Fecha de emisión",
+    "client": "Cliente",
+    "quantity": "Cantidad",
+    "gift": "Regalo",
+    "model": "Modelo",
+    "listSubtotal": "Subtotal de lista",
+    "targetTotal": "Total objetivo",
+    "taxPercent": "IVA %",
+    "discountPercent": "Descuento %",
+    "discountMode": "Modo de descuento",
+    "discountAmount": "Descuento en pesos",
+    "pricesIncludeTax": "Precios incluyen IVA",
+    "showItemPrice": "Mostrar precio por ítem",
+    "durationMinutes": "Duración en minutos",
+    "shipping": "Envío",
+    "shippingIncludesTax": "Envío lleva IVA",
+    "deliveryNote": "Nota de entrega",
+    "documentNotes": "Notas del documento",
+    "color": "Color",
+    "purge": "Purga",
+    "price": "Precio",
+    "quantityShort": "Cant."
+  },
+  "discountModes": {
+    "referencial": "Referencial",
+    "real": "Real",
+    "sin_descuento": "Sin descuento"
+  },
+  "lineTypes": {
+    "descripcion": "Descripción",
+    "filamento": "Filamento",
+    "hardware": "Hardware",
+    "mano_obra": "Mano de obra",
+    "producto": "Producto"
+  },
+  "table": {
+    "type": "Tipo",
+    "textOrMaterial": "Texto / material",
+    "colorAndPurge": "Color y purga",
+    "gramsOrPrice": "Gramos / precio",
+    "detail": "Detalle",
+    "visible": "Visible",
+    "remove": "Quitar"
+  },
+  "totals": {
+    "subtotal": "Subtotal",
+    "discount": "Descuento",
+    "tax": "IVA",
+    "total": "Total"
+  },
+  "images": {
+    "count_one": "{{count}} imagen",
+    "count_other": "{{count}} imágenes",
+    "empty": "Agrega una imagen del producto",
+    "uploading": "Subiendo...",
+    "add": "Agregar imagen",
+    "markPrimary": "Marcar como principal",
+    "deleteImage": "Eliminar imagen",
+    "primaryHint": "La imagen principal aparece en el PDF y en la imagen PNG para el cliente."
+  },
+  "preview": {
+    "description": "El PDF usa la plantilla Impremática. La imagen PNG se genera sin espacios extra y en alta resolución."
+  },
+  "messages": {
+    "saved": "Documento guardado",
+    "pdfGenerated": "PDF generado: {{filename}}",
+    "imageGenerated": "Imagen generada: {{filename}}",
+    "imageAdded": "Imagen agregada"
+  },
+  "errors": {
+    "loadDocument": "No se pudo cargar el documento",
+    "saveDocument": "No se pudo guardar el documento",
+    "generatePdf": "No se pudo generar el PDF",
+    "generateImage": "No se pudo generar la imagen",
+    "imageTooLarge": "La imagen supera 12 MB",
+    "uploadImage": "No se pudo subir la imagen",
+    "markPrimary": "No se pudo marcar la imagen",
+    "deleteImage": "No se pudo eliminar la imagen"
+  },
+  "confirm": {
+    "deleteImage": "¿Eliminar esta imagen?"
+  },
+  "empty": {
+    "notFound": "Documento no encontrado"
+  }
+}

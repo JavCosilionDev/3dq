@@ -8,6 +8,8 @@ const DEFAULTS = {
   pdf_logo_path: 'assets/images/imprematica-logo.png',
   pdf_template_version: 'imprematica-v1',
   pdf_currency_code: 'MXN',
+  pdf_language: 'es',
+  ui_language: 'en',
   pdf_shipping_note: 'Entrega estimada: 2 días hábiles en promedio.',
 };
 

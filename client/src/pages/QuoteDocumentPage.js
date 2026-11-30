@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import {
   Alert,
@@ -49,6 +50,7 @@ function imageSrc(quoteId, image) {
 }
 
 function QuoteDocumentPage() {
+  const { t } = useTranslation('quoteDocument');
   const { id } = useParams();
   const fileInputRef = useRef(null);
   const [document, setDocument] = useState(null);
@@ -68,7 +70,7 @@ function QuoteDocumentPage() {
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.error || 'No se pudo cargar el documento');
+      throw new Error(data.error || t('errors.loadDocument'));
     }
 
     setDocument(data.document);
@@ -173,7 +175,7 @@ function QuoteDocumentPage() {
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.error || 'No se pudo guardar el documento');
+      throw new Error(data.error || t('errors.saveDocument'));
     }
 
     setDocument(data.document);
@@ -190,7 +192,7 @@ function QuoteDocumentPage() {
 
     try {
       await save();
-      setSuccess('Documento guardado');
+      setSuccess(t('messages.saved'));
     } catch (saveError) {
       setError(saveError.message);
     } finally {
@@ -213,10 +215,10 @@ function QuoteDocumentPage() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || 'No se pudo generar el PDF');
+        throw new Error(data.error || t('errors.generatePdf'));
       }
 
-      setSuccess(`PDF generado: ${data.filename}`);
+      setSuccess(t('messages.pdfGenerated', { filename: data.filename }));
       window.open(data.url, '_blank');
     } catch (generateError) {
       setError(generateError.message);
@@ -240,10 +242,10 @@ function QuoteDocumentPage() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || 'No se pudo generar la imagen');
+        throw new Error(data.error || t('errors.generateImage'));
       }
 
-      setSuccess(`Imagen generada: ${data.filename}`);
+      setSuccess(t('messages.imageGenerated', { filename: data.filename }));
       window.open(`${data.url}?download=1`, '_blank');
     } catch (generateError) {
       setError(generateError.message);
@@ -264,7 +266,7 @@ function QuoteDocumentPage() {
     if (!file) return;
 
     if (file.size > 12 * 1024 * 1024) {
-      setError('La imagen supera 12 MB');
+      setError(t('errors.imageTooLarge'));
       return;
     }
 
@@ -286,10 +288,10 @@ function QuoteDocumentPage() {
         });
         const data = await response.json();
         if (!response.ok) {
-          throw new Error(data.error || 'No se pudo subir la imagen');
+          throw new Error(data.error || t('errors.uploadImage'));
         }
         await refreshImages();
-        setSuccess('Imagen agregada');
+        setSuccess(t('messages.imageAdded'));
       } catch (uploadError) {
         setError(uploadError.message);
       } finally {
@@ -310,7 +312,7 @@ function QuoteDocumentPage() {
         body: JSON.stringify({ is_primary: true })
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'No se pudo marcar la imagen');
+      if (!response.ok) throw new Error(data.error || t('errors.markPrimary'));
       await refreshImages();
     } catch (imageError) {
       setError(imageError.message);
@@ -318,13 +320,13 @@ function QuoteDocumentPage() {
   };
 
   const removeImage = async (imageId) => {
-    if (!window.confirm('¿Eliminar esta imagen?')) return;
+    if (!window.confirm(t('confirm.deleteImage'))) return;
 
     setError(null);
     try {
       const response = await fetch(`/api/quotes/${id}/images/${imageId}`, { method: 'DELETE' });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'No se pudo eliminar la imagen');
+      if (!response.ok) throw new Error(data.error || t('errors.deleteImage'));
       await refreshImages();
     } catch (imageError) {
       setError(imageError.message);
@@ -340,7 +342,7 @@ function QuoteDocumentPage() {
   }
 
   if (!document) {
-    return <Alert severity="error">{error || 'Documento no encontrado'}</Alert>;
+    return <Alert severity="error">{error || t('empty.notFound')}</Alert>;
   }
 
   const primaryImage = images.find((image) => image.is_primary) || images[0] || null;
@@ -353,7 +355,7 @@ function QuoteDocumentPage() {
             <ArrowBackIcon />
           </IconButton>
           <Box>
-            <Typography variant="h4">Documento PDF</Typography>
+            <Typography variant="h4">{t('title')}</Typography>
             <Typography variant="body2" color="text.secondary">
               {document.folio_origen} → {document.folio_salida}
             </Typography>
@@ -361,13 +363,13 @@ function QuoteDocumentPage() {
         </Box>
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
           <Button variant="outlined" startIcon={<SaveIcon />} onClick={handleSave} disabled={saving || generating || generatingPng}>
-            {saving ? 'Guardando...' : 'Guardar'}
+            {saving ? t('actions.saving') : t('actions.save')}
           </Button>
           <Button variant="outlined" startIcon={<DownloadIcon />} onClick={handleGeneratePng} disabled={saving || generating || generatingPng}>
-            {generatingPng ? 'Generando...' : 'Descargar PNG'}
+            {generatingPng ? t('actions.generating') : t('actions.downloadPng')}
           </Button>
           <Button variant="contained" startIcon={<PictureAsPdfIcon />} onClick={handleGenerate} disabled={saving || generating || generatingPng}>
-            {generating ? 'Generando...' : 'Guardar y generar PDF'}
+            {generating ? t('actions.generating') : t('actions.saveAndGeneratePdf')}
           </Button>
         </Box>
       </Box>
@@ -378,11 +380,11 @@ function QuoteDocumentPage() {
       <Grid container spacing={3}>
         <Grid item xs={12} lg={8}>
           <Paper sx={{ p: 3, mb: 3 }}>
-            <Typography variant="h6" sx={{ mb: 2 }}>Datos del documento</Typography>
+            <Typography variant="h6" sx={{ mb: 2 }}>{t('sections.documentData')}</Typography>
             <Grid container spacing={2}>
               <Grid item xs={12} sm={6} md={3}>
                 <TextField
-                  label="Fecha de emisión"
+                  label={t('fields.issueDate')}
                   type="date"
                   fullWidth
                   value={document.fecha_emision}
@@ -392,7 +394,7 @@ function QuoteDocumentPage() {
               </Grid>
               <Grid item xs={12} sm={6} md={3}>
                 <TextField
-                  label="Cliente"
+                  label={t('fields.client')}
                   fullWidth
                   value={document.cliente}
                   onChange={(event) => updateField('cliente', event.target.value)}
@@ -400,7 +402,7 @@ function QuoteDocumentPage() {
               </Grid>
               <Grid item xs={12} sm={6} md={3}>
                 <TextField
-                  label="Cantidad"
+                  label={t('fields.quantity')}
                   type="number"
                   fullWidth
                   value={document.cantidad}
@@ -410,12 +412,12 @@ function QuoteDocumentPage() {
               <Grid item xs={12} sm={6} md={3}>
                 <FormControlLabel
                   control={<Switch checked={document.regalo} onChange={(event) => updateField('regalo', event.target.checked)} />}
-                  label="Regalo"
+                  label={t('fields.gift')}
                 />
               </Grid>
               <Grid item xs={12}>
                 <TextField
-                  label="Modelo"
+                  label={t('fields.model')}
                   fullWidth
                   value={document.modelo_base}
                   onChange={(event) => updateField('modelo_base', event.target.value)}
@@ -423,7 +425,7 @@ function QuoteDocumentPage() {
               </Grid>
               <Grid item xs={12} sm={6} md={3}>
                 <TextField
-                  label="Subtotal de lista"
+                  label={t('fields.listSubtotal')}
                   type="number"
                   fullWidth
                   value={document.subtotal_lista}
@@ -432,7 +434,7 @@ function QuoteDocumentPage() {
               </Grid>
               <Grid item xs={12} sm={6} md={3}>
                 <TextField
-                  label="Total objetivo"
+                  label={t('fields.targetTotal')}
                   type="number"
                   fullWidth
                   value={document.total_objetivo ?? ''}
@@ -441,7 +443,7 @@ function QuoteDocumentPage() {
               </Grid>
               <Grid item xs={12} sm={6} md={3}>
                 <TextField
-                  label="IVA %"
+                  label={t('fields.taxPercent')}
                   type="number"
                   fullWidth
                   value={document.iva_pct}
@@ -450,7 +452,7 @@ function QuoteDocumentPage() {
               </Grid>
               <Grid item xs={12} sm={6} md={3}>
                 <TextField
-                  label="Descuento %"
+                  label={t('fields.discountPercent')}
                   type="number"
                   fullWidth
                   value={document.descuento_pct}
@@ -459,21 +461,21 @@ function QuoteDocumentPage() {
               </Grid>
               <Grid item xs={12} sm={6} md={3}>
                 <FormControl fullWidth>
-                  <InputLabel>Modo de descuento</InputLabel>
+                  <InputLabel>{t('fields.discountMode')}</InputLabel>
                   <Select
-                    label="Modo de descuento"
+                    label={t('fields.discountMode')}
                     value={document.modo_descuento}
                     onChange={(event) => updateField('modo_descuento', event.target.value)}
                   >
-                    <MenuItem value="referencial">Referencial</MenuItem>
-                    <MenuItem value="real">Real</MenuItem>
-                    <MenuItem value="sin_descuento">Sin descuento</MenuItem>
+                    <MenuItem value="referencial">{t('discountModes.referencial')}</MenuItem>
+                    <MenuItem value="real">{t('discountModes.real')}</MenuItem>
+                    <MenuItem value="sin_descuento">{t('discountModes.sin_descuento')}</MenuItem>
                   </Select>
                 </FormControl>
               </Grid>
               <Grid item xs={12} sm={6} md={3}>
                 <TextField
-                  label="Descuento en pesos"
+                  label={t('fields.discountAmount')}
                   type="number"
                   fullWidth
                   value={document.descuento_monto ?? ''}
@@ -483,18 +485,18 @@ function QuoteDocumentPage() {
               <Grid item xs={12} sm={6} md={3}>
                 <FormControlLabel
                   control={<Switch checked={document.precios_incluyen_iva} onChange={(event) => updateField('precios_incluyen_iva', event.target.checked)} />}
-                  label="Precios incluyen IVA"
+                  label={t('fields.pricesIncludeTax')}
                 />
               </Grid>
               <Grid item xs={12} sm={6} md={3}>
                 <FormControlLabel
                   control={<Switch checked={document.mostrar_precios_por_item} onChange={(event) => updateField('mostrar_precios_por_item', event.target.checked)} />}
-                  label="Mostrar precio por ítem"
+                  label={t('fields.showItemPrice')}
                 />
               </Grid>
               <Grid item xs={12} sm={6} md={3}>
                 <TextField
-                  label="Duración en minutos"
+                  label={t('fields.durationMinutes')}
                   type="number"
                   fullWidth
                   value={document.duracion_minutos}
@@ -503,7 +505,7 @@ function QuoteDocumentPage() {
               </Grid>
               <Grid item xs={12} sm={6} md={3}>
                 <TextField
-                  label="Envío"
+                  label={t('fields.shipping')}
                   type="number"
                   fullWidth
                   value={document.envio.monto}
@@ -513,12 +515,12 @@ function QuoteDocumentPage() {
               <Grid item xs={12} sm={6} md={3}>
                 <FormControlLabel
                   control={<Switch checked={document.envio.lleva_iva} onChange={(event) => updateEnvio('lleva_iva', event.target.checked)} />}
-                  label="Envío lleva IVA"
+                  label={t('fields.shippingIncludesTax')}
                 />
               </Grid>
               <Grid item xs={12} sm={6} md={6}>
                 <TextField
-                  label="Nota de entrega"
+                  label={t('fields.deliveryNote')}
                   fullWidth
                   value={document.envio.nota_entrega || ''}
                   onChange={(event) => updateEnvio('nota_entrega', event.target.value || null)}
@@ -526,7 +528,7 @@ function QuoteDocumentPage() {
               </Grid>
               <Grid item xs={12}>
                 <TextField
-                  label="Notas del documento"
+                  label={t('fields.documentNotes')}
                   fullWidth
                   multiline
                   minRows={2}
@@ -539,32 +541,32 @@ function QuoteDocumentPage() {
 
           <Paper sx={{ p: 3, mb: 3 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, gap: 1, flexWrap: 'wrap' }}>
-              <Typography variant="h6">Líneas del documento</Typography>
+              <Typography variant="h6">{t('sections.documentLines')}</Typography>
               <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                <Button size="small" startIcon={<AddIcon />} onClick={() => addItem('descripcion')}>Descripción</Button>
-                <Button size="small" startIcon={<AddIcon />} onClick={() => addItem('filamento')}>Filamento</Button>
-                <Button size="small" startIcon={<AddIcon />} onClick={() => addItem('hardware')}>Hardware</Button>
-                <Button size="small" startIcon={<AddIcon />} onClick={() => addItem('mano_obra')}>Mano de obra</Button>
-                <Button size="small" startIcon={<AddIcon />} onClick={() => addItem('producto')}>Producto</Button>
+                <Button size="small" startIcon={<AddIcon />} onClick={() => addItem('descripcion')}>{t('lineTypes.descripcion')}</Button>
+                <Button size="small" startIcon={<AddIcon />} onClick={() => addItem('filamento')}>{t('lineTypes.filamento')}</Button>
+                <Button size="small" startIcon={<AddIcon />} onClick={() => addItem('hardware')}>{t('lineTypes.hardware')}</Button>
+                <Button size="small" startIcon={<AddIcon />} onClick={() => addItem('mano_obra')}>{t('lineTypes.mano_obra')}</Button>
+                <Button size="small" startIcon={<AddIcon />} onClick={() => addItem('producto')}>{t('lineTypes.producto')}</Button>
               </Box>
             </Box>
             <TableContainer sx={{ overflowX: 'auto' }}>
             <Table size="small" sx={{ '& .MuiTableCell-root': { px: 1, py: 0.75 } }}>
               <TableHead>
                 <TableRow>
-                  <TableCell>Tipo</TableCell>
-                  <TableCell>Texto / material</TableCell>
-                  <TableCell>Color y purga</TableCell>
-                  <TableCell>Gramos / precio</TableCell>
-                  <TableCell>Detalle</TableCell>
-                  <TableCell>Visible</TableCell>
-                  <TableCell align="right">Quitar</TableCell>
+                  <TableCell>{t('table.type')}</TableCell>
+                  <TableCell>{t('table.textOrMaterial')}</TableCell>
+                  <TableCell>{t('table.colorAndPurge')}</TableCell>
+                  <TableCell>{t('table.gramsOrPrice')}</TableCell>
+                  <TableCell>{t('table.detail')}</TableCell>
+                  <TableCell>{t('table.visible')}</TableCell>
+                  <TableCell align="right">{t('table.remove')}</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {document.items.map((item, index) => (
                   <TableRow key={`${item.tipo}-${index}`}>
-                    <TableCell sx={{ minWidth: 100 }}>{item.tipo}</TableCell>
+                    <TableCell sx={{ minWidth: 100 }}>{t(`lineTypes.${item.tipo}`, { defaultValue: item.tipo })}</TableCell>
                     <TableCell sx={{ minWidth: 150 }}>
                       {item.tipo === 'filamento' ? (
                         <TextField
@@ -586,7 +588,7 @@ function QuoteDocumentPage() {
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                           <TextField
                             size="small"
-                            label="Color"
+                            label={t('fields.color')}
                             value={item.color || ''}
                             onChange={(event) => updateItem(index, 'color', event.target.value)}
                             sx={{ width: 110 }}
@@ -602,7 +604,7 @@ function QuoteDocumentPage() {
                           <TextField
                             size="small"
                             type="number"
-                            label="Purga"
+                            label={t('fields.purge')}
                             value={item.purge_grams || 0}
                             onChange={(event) => updateItem(index, 'purge_grams', event.target.value)}
                             sx={{ width: 86 }}
@@ -624,14 +626,14 @@ function QuoteDocumentPage() {
                           <TextField
                             size="small"
                             type="number"
-                            label="Precio"
+                            label={t('fields.price')}
                             value={item.precio}
                             onChange={(event) => updateItem(index, 'precio', event.target.value)}
                           />
                           <TextField
                             size="small"
                             type="number"
-                            label="Cant."
+                            label={t('fields.quantityShort')}
                             value={item.cantidad ?? 1}
                             onChange={(event) => updateItem(index, 'cantidad', event.target.value)}
                             sx={{ width: 80 }}
@@ -670,12 +672,12 @@ function QuoteDocumentPage() {
 
           {totals && (
             <Paper sx={{ p: 3 }}>
-              <Typography variant="h6" sx={{ mb: 2 }}>Totales calculados</Typography>
+              <Typography variant="h6" sx={{ mb: 2 }}>{t('sections.calculatedTotals')}</Typography>
               <Grid container spacing={2}>
-                <Grid item xs={6} sm={3}><Typography variant="body2">Subtotal</Typography><Typography>${totals.subtotal / 100}</Typography></Grid>
-                <Grid item xs={6} sm={3}><Typography variant="body2">Descuento</Typography><Typography>${totals.discount / 100}</Typography></Grid>
-                <Grid item xs={6} sm={3}><Typography variant="body2">IVA</Typography><Typography>${totals.tax / 100}</Typography></Grid>
-                <Grid item xs={6} sm={3}><Typography variant="body2">Total</Typography><Typography fontWeight="bold">${totals.total / 100}</Typography></Grid>
+                <Grid item xs={6} sm={3}><Typography variant="body2">{t('totals.subtotal')}</Typography><Typography>${totals.subtotal / 100}</Typography></Grid>
+                <Grid item xs={6} sm={3}><Typography variant="body2">{t('totals.discount')}</Typography><Typography>${totals.discount / 100}</Typography></Grid>
+                <Grid item xs={6} sm={3}><Typography variant="body2">{t('totals.tax')}</Typography><Typography>${totals.tax / 100}</Typography></Grid>
+                <Grid item xs={6} sm={3}><Typography variant="body2">{t('totals.total')}</Typography><Typography fontWeight="bold">${totals.total / 100}</Typography></Grid>
               </Grid>
             </Paper>
           )}
@@ -684,8 +686,8 @@ function QuoteDocumentPage() {
         <Grid item xs={12} lg={4}>
           <Paper sx={{ p: 3, mb: 3 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-              <Typography variant="h6">Imágenes</Typography>
-              <Chip size="small" label={`${images.length} ${images.length === 1 ? 'imagen' : 'imágenes'}`} />
+              <Typography variant="h6">{t('sections.images')}</Typography>
+              <Chip size="small" label={t('images.count', { count: images.length })} />
             </Box>
 
             {primaryImage ? (
@@ -718,7 +720,7 @@ function QuoteDocumentPage() {
                 }}
               >
                 <ImageIcon sx={{ fontSize: 40, mb: 1 }} />
-                <Typography variant="body2">Agrega una imagen del producto</Typography>
+                <Typography variant="body2">{t('images.empty')}</Typography>
               </Box>
             )}
 
@@ -730,7 +732,7 @@ function QuoteDocumentPage() {
                 onClick={() => fileInputRef.current?.click()}
                 disabled={uploading}
               >
-                {uploading ? 'Subiendo...' : 'Agregar imagen'}
+                {uploading ? t('images.uploading') : t('images.add')}
               </Button>
               <input
                 ref={fileInputRef}
@@ -761,7 +763,7 @@ function QuoteDocumentPage() {
                     <IconButton
                       size="small"
                       onClick={() => markPrimary(image.id)}
-                      aria-label="Marcar como principal"
+                      aria-label={t('images.markPrimary')}
                       sx={{ backgroundColor: 'rgba(0,0,0,0.55)', color: image.is_primary ? '#FFD54F' : '#fff' }}
                     >
                       {image.is_primary ? <StarIcon fontSize="small" /> : <StarBorderIcon fontSize="small" />}
@@ -770,7 +772,7 @@ function QuoteDocumentPage() {
                       size="small"
                       color="error"
                       onClick={() => removeImage(image.id)}
-                      aria-label="Eliminar imagen"
+                      aria-label={t('images.deleteImage')}
                       sx={{ backgroundColor: 'rgba(0,0,0,0.55)' }}
                     >
                       <DeleteIcon fontSize="small" />
@@ -781,14 +783,14 @@ function QuoteDocumentPage() {
             </Box>
 
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2 }}>
-              La imagen principal aparece en el PDF y en la imagen PNG para el cliente.
+              {t('images.primaryHint')}
             </Typography>
           </Paper>
 
           <Paper sx={{ p: 3 }}>
-            <Typography variant="h6" sx={{ mb: 1 }}>Vista previa</Typography>
+            <Typography variant="h6" sx={{ mb: 1 }}>{t('sections.preview')}</Typography>
             <Typography variant="body2" color="text.secondary">
-              El PDF usa la plantilla Impremática. La imagen PNG se genera sin espacios extra y en alta resolución.
+              {t('preview.description')}
             </Typography>
           </Paper>
         </Grid>

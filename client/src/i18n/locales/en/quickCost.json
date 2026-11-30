@@ -1,0 +1,30 @@
+{
+  "title": "Quick Cost",
+  "errors": {
+    "fetchFilaments": "Failed to fetch filaments",
+    "fetchPrinters": "Failed to fetch printers",
+    "selectBoth": "Please select both filament and printer",
+    "weightRequired": "Weight must be greater than 0",
+    "printTimeRequired": "Print time must be greater than 0"
+  },
+  "form": {
+    "title": "Enter Print Details",
+    "filament": "Filament",
+    "filamentWeight": "Filament Weight",
+    "printer": "Printer",
+    "printTime": "Print Time",
+    "calculate": "Calculate Cost"
+  },
+  "units": {
+    "grams": "grams"
+  },
+  "result": {
+    "title": "Estimated Production Costs",
+    "breakdown": "Cost Breakdown",
+    "filament": "Filament: {{name}} ({{weight}} g) - {{amount}}",
+    "printer": "Printer: {{name}} ({{hours}} hrs)",
+    "electricity": "Electricity Cost: {{amount}}",
+    "depreciation": "Printer Depreciation: {{amount}}",
+    "total": "Total Production Cost: {{amount}}"
+  }
+}

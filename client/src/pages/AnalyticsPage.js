@@ -1,4 +1,5 @@
 import React, { useContext, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import {
   Alert,
@@ -73,6 +74,7 @@ function Metric({ label, value, hint, color }) {
 }
 
 function AnalyticsPage() {
+  const { t, i18n } = useTranslation('analytics');
   const { settings } = useContext(SettingsContext);
   const currency = settings.currency_symbol || '$';
   const [data, setData] = useState(null);
@@ -82,11 +84,11 @@ function AnalyticsPage() {
   useEffect(() => {
     const load = async () => {
       try {
-        const response = await fetch('/api/analytics');
+        const response = await fetch(`/api/analytics?locale=${i18n.language}`);
         const result = await response.json();
 
         if (!response.ok) {
-          throw new Error(result.error || 'No se pudieron cargar los análisis');
+          throw new Error(t('loadError'));
         }
 
         setData(result);
@@ -98,7 +100,7 @@ function AnalyticsPage() {
     };
 
     load();
-  }, []);
+  }, [i18n.language]);
 
   const summary = data?.summary || {};
   const weekly = data?.weekly || [];
@@ -130,51 +132,54 @@ function AnalyticsPage() {
     <Box>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, flexWrap: 'wrap', mb: 3 }}>
         <Box>
-          <Typography variant="h4">Análisis</Typography>
+          <Typography variant="h4">{t('title')}</Typography>
           <Typography variant="body2" color="text.secondary">
-            Ventas, filamento, purga y conversión de cotizaciones.
+            {t('subtitle')}
           </Typography>
         </Box>
         <Button variant="outlined" component={Link} to="/sales" startIcon={<PointOfSaleIcon />}>
-          Ver ventas
+          {t('actions.viewSales')}
         </Button>
       </Box>
 
       <Grid container spacing={3} sx={{ mb: 3 }}>
         <Grid item xs={12} sm={6} md={3}>
           <Metric
-            label="Ingresos"
+            label={t('kpi.revenue.label')}
             value={money(summary.revenue, currency)}
-            hint={`${summary.saleCount || 0} ventas`}
+            hint={t('kpi.revenue.hint', { count: summary.saleCount || 0 })}
           />
         </Grid>
         <Grid item xs={12} sm={6} md={3}>
           <Metric
-            label="IVA acumulado"
+            label={t('kpi.iva.label')}
             value={money(summary.iva, currency)}
-            hint={`Neto ${money(summary.net, currency)}`}
+            hint={t('kpi.iva.hint', { value: money(summary.net, currency) })}
             color="primary.main"
           />
         </Grid>
         <Grid item xs={12} sm={6} md={3}>
           <Metric
-            label="Ticket promedio"
+            label={t('kpi.averageTicket.label')}
             value={money(summary.averageTicket, currency)}
-            hint={`${summary.soldQuotes || 0} cotizaciones vendidas`}
+            hint={t('kpi.averageTicket.hint', { count: summary.soldQuotes || 0 })}
           />
         </Grid>
         <Grid item xs={12} sm={6} md={3}>
           <Metric
-            label="Conversión"
+            label={t('kpi.conversion.label')}
             value={`${summary.conversion || 0}%`}
-            hint={`${summary.soldQuotes || 0} de ${summary.totalQuotes || 0} cotizaciones`}
+            hint={t('kpi.conversion.hint', {
+              sold: summary.soldQuotes || 0,
+              total: summary.totalQuotes || 0
+            })}
           />
         </Grid>
       </Grid>
 
       <Grid container spacing={3} sx={{ mb: 3 }}>
         <Grid item xs={12} md={8}>
-          <ChartCard title="Ventas por semana" subtitle="Últimas 12 semanas">
+          <ChartCard title={t('charts.weekly.title')} subtitle={t('charts.weekly.subtitle')}>
             <AreaChart data={weekly} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
               <defs>
                 <linearGradient id="weeklyFill" x1="0" y1="0" x2="0" y2="1">
@@ -189,12 +194,12 @@ function AnalyticsPage() {
                 formatter={(value) => money(value, currency)}
                 contentStyle={{ background: '#1e1e1e', border: '1px solid #333' }}
               />
-              <Area type="monotone" dataKey="total" name="Ventas" stroke="#0060FA" fill="url(#weeklyFill)" strokeWidth={2} />
+              <Area type="monotone" dataKey="total" name={t('charts.weekly.series')} stroke="#0060FA" fill="url(#weeklyFill)" strokeWidth={2} />
             </AreaChart>
           </ChartCard>
         </Grid>
         <Grid item xs={12} md={4}>
-          <ChartCard title="Formas de pago" subtitle="Participación por importe">
+          <ChartCard title={t('charts.payments.title')} subtitle={t('charts.payments.subtitle')}>
             <PieChart>
               <Pie data={payments} dataKey="total" nameKey="name" innerRadius={52} outerRadius={88} paddingAngle={2}>
                 {payments.map((entry, index) => (
@@ -210,18 +215,18 @@ function AnalyticsPage() {
 
       <Grid container spacing={3} sx={{ mb: 3 }}>
         <Grid item xs={12} md={8}>
-          <ChartCard title="Ingresos por mes" subtitle="Últimos 12 meses">
+          <ChartCard title={t('charts.monthly.title')} subtitle={t('charts.monthly.subtitle')}>
             <BarChart data={monthly} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
               <XAxis dataKey="label" tick={{ fontSize: 12 }} stroke="#9aa4b2" />
               <YAxis tick={{ fontSize: 12 }} stroke="#9aa4b2" />
               <Tooltip formatter={(value) => money(value, currency)} contentStyle={{ background: '#1e1e1e', border: '1px solid #333' }} />
-              <Bar dataKey="total" name="Ingresos" fill="#95BCFC" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="total" name={t('charts.monthly.series')} fill="#95BCFC" radius={[6, 6, 0, 0]} />
             </BarChart>
           </ChartCard>
         </Grid>
         <Grid item xs={12} md={4}>
-          <ChartCard title="Filamento por material" subtitle="Gramos consumidos en ventas">
+          <ChartCard title={t('charts.materials.title')} subtitle={t('charts.materials.subtitle')}>
             <PieChart>
               <Pie data={materials} dataKey="grams" nameKey="name" outerRadius={92}>
                 {materials.map((entry, index) => (
@@ -237,23 +242,23 @@ function AnalyticsPage() {
 
       <Grid container spacing={3} sx={{ mb: 3 }}>
         <Grid item xs={12} md={4}>
-          <Metric label="Filamento consumido" value={grams(summary.filamentGrams)} hint="En cotizaciones vendidas" />
+          <Metric label={t('metrics.filament.label')} value={grams(summary.filamentGrams)} hint={t('metrics.filament.hint')} />
         </Grid>
         <Grid item xs={12} md={4}>
-          <Metric label="Purga generada" value={grams(summary.purgeGrams)} hint={`${summary.wasteRatio || 0}% del filamento`} color="warning.main" />
+          <Metric label={t('metrics.purge.label')} value={grams(summary.purgeGrams)} hint={t('metrics.purge.hint', { value: summary.wasteRatio || 0 })} color="warning.main" />
         </Grid>
         <Grid item xs={12} md={4}>
-          <Metric label="Tiempo de impresión" value={`${summary.printHours || 0} h`} hint="Suma de configuraciones vendidas" />
+          <Metric label={t('metrics.printTime.label')} value={`${summary.printHours || 0} h`} hint={t('metrics.printTime.hint')} />
         </Grid>
       </Grid>
 
       <Grid container spacing={3}>
         <Grid item xs={12} md={6}>
-          <ChartCard title="Purga por color" subtitle="Gramos desperdiciados por color y material" height={300}>
+          <ChartCard title={t('charts.purge.title')} subtitle={t('charts.purge.subtitle')} height={300}>
             {purgeByColor.length === 0 ? (
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
                 <Typography variant="body2" color="text.secondary">
-                  Registra purga en los filamentos para ver este gráfico.
+                  {t('charts.purge.empty')}
                 </Typography>
               </Box>
             ) : (
@@ -268,7 +273,7 @@ function AnalyticsPage() {
                   stroke="#9aa4b2"
                 />
                 <Tooltip formatter={(value) => grams(value)} contentStyle={{ background: '#1e1e1e', border: '1px solid #333' }} />
-                <Bar dataKey="purge" name="Purga" radius={[0, 6, 6, 0]}>
+                <Bar dataKey="purge" name={t('charts.purge.series')} radius={[0, 6, 6, 0]}>
                   {purgeByColor.map((entry) => (
                     <Cell key={`${entry.material}-${entry.name}`} fill={entry.hex || '#F9A825'} />
                   ))}
@@ -278,21 +283,21 @@ function AnalyticsPage() {
           </ChartCard>
         </Grid>
         <Grid item xs={12} md={6}>
-          <ChartCard title="Colores usados" subtitle="Gramos por material y color" height={300}>
+          <ChartCard title={t('charts.colors.title')} subtitle={t('charts.colors.subtitle')} height={300}>
             <Box sx={{ maxHeight: 300, overflow: 'auto' }}>
               <Table size="small">
                 <TableHead>
                   <TableRow>
-                    <TableCell>Color</TableCell>
-                    <TableCell>Material</TableCell>
-                    <TableCell align="right">Usado</TableCell>
-                    <TableCell align="right">Purga</TableCell>
+                    <TableCell>{t('charts.colors.columns.color')}</TableCell>
+                    <TableCell>{t('charts.colors.columns.material')}</TableCell>
+                    <TableCell align="right">{t('charts.colors.columns.used')}</TableCell>
+                    <TableCell align="right">{t('charts.colors.columns.purge')}</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {colors.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={4} align="center">Sin datos</TableCell>
+                      <TableCell colSpan={4} align="center">{t('charts.colors.empty')}</TableCell>
                     </TableRow>
                   ) : colors.map((color) => (
                     <TableRow key={`${color.material}-${color.name}`}>
@@ -326,20 +331,20 @@ function AnalyticsPage() {
       <Grid container spacing={3} sx={{ mt: 0.5 }}>
         <Grid item xs={12} md={7}>
           <Paper sx={{ p: 2.5 }}>
-            <Typography variant="h6" sx={{ mb: 1 }}>Modelos más vendidos</Typography>
+            <Typography variant="h6" sx={{ mb: 1 }}>{t('topModels.title')}</Typography>
             <Table size="small">
               <TableHead>
                 <TableRow>
-                  <TableCell>Modelo</TableCell>
-                  <TableCell>Folio</TableCell>
-                  <TableCell align="right">Ventas</TableCell>
-                  <TableCell align="right">Ingresos</TableCell>
+                  <TableCell>{t('topModels.columns.model')}</TableCell>
+                  <TableCell>{t('topModels.columns.folio')}</TableCell>
+                  <TableCell align="right">{t('topModels.columns.sales')}</TableCell>
+                  <TableCell align="right">{t('topModels.columns.revenue')}</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {models.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={4} align="center">Sin ventas registradas</TableCell>
+                    <TableCell colSpan={4} align="center">{t('topModels.empty')}</TableCell>
                   </TableRow>
                 ) : models.map((model) => (
                   <TableRow key={`${model.quote_number}-${model.name}`}>
@@ -355,15 +360,18 @@ function AnalyticsPage() {
         </Grid>
         <Grid item xs={12} md={5}>
           <Paper sx={{ p: 2.5 }}>
-            <Typography variant="h6" sx={{ mb: 1 }}>Impresoras</Typography>
+            <Typography variant="h6" sx={{ mb: 1 }}>{t('printers.title')}</Typography>
             {printers.length === 0 ? (
-              <Typography variant="body2" color="text.secondary">Sin datos de impresión.</Typography>
+              <Typography variant="body2" color="text.secondary">{t('printers.empty')}</Typography>
             ) : (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 {printers.map((printer) => (
                   <Box key={printer.name} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
                     <Typography variant="body2">{printer.name}</Typography>
-                    <Chip size="small" label={`${printer.jobs} trabajos · ${(printer.minutes / 60).toFixed(1)} h`} />
+                    <Chip size="small" label={t('printers.jobs', {
+                      count: printer.jobs,
+                      hours: (printer.minutes / 60).toFixed(1)
+                    })} />
                   </Box>
                 ))}
               </Box>

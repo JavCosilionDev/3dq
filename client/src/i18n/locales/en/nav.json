@@ -1,0 +1,29 @@
+{
+  "home": "Home",
+  "quickCost": "Quick Cost",
+  "quotes": "Quotes",
+  "sales": "Sales",
+  "analytics": "Analytics",
+  "filaments": "Filaments",
+  "printers": "Printers",
+  "hardware": "Hardware",
+  "settings": "Settings",
+  "toggleSidebar": "Toggle sidebar",
+  "titles": {
+    "home": "Home",
+    "quickCost": "Quick Cost",
+    "quotes": "Quotes",
+    "mergeQuotes": "Merge quotes",
+    "sales": "Sales",
+    "analytics": "Analytics",
+    "filaments": "Filaments",
+    "printers": "Printers",
+    "hardware": "Hardware",
+    "settings": "Settings",
+    "newQuote": "New quote",
+    "editQuote": "Edit quote",
+    "quote": "Quote",
+    "document": "PDF document",
+    "fallback": "QMaticFDM"
+  }
+}

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   Alert,
@@ -69,6 +70,7 @@ function imageSrc(quoteId, image) {
 }
 
 function ViewQuote() {
+  const { t } = useTranslation('quoteView');
   const { id } = useParams();
   const navigate = useNavigate();
   const { settings } = React.useContext(SettingsContext);
@@ -95,12 +97,22 @@ function ViewQuote() {
     notes: ''
   });
 
+  const paymentLabel = (value) => {
+    const keys = {
+      Transferencia: 'transfer',
+      Efectivo: 'cash',
+      Tarjeta: 'card',
+      Otro: 'other'
+    };
+    return keys[value] ? t(`saleDialog.paymentMethods.${keys[value]}`) : (value || '-');
+  };
+
   const loadQuote = async () => {
     const response = await fetch(`/api/quotes/${id}`);
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.error || 'No se pudo cargar la cotización');
+      throw new Error(data.error || t('errors.load'));
     }
 
     setQuote(data);
@@ -120,7 +132,7 @@ function ViewQuote() {
     try {
       const response = await fetch(`/api/quotes/${id}/duplicate`, { method: 'POST' });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'No se pudo duplicar');
+      if (!response.ok) throw new Error(data.error || t('errors.duplicate'));
       navigate(`/quote/${data.id}`);
     } catch (duplicateError) {
       setActionError(duplicateError.message);
@@ -133,7 +145,7 @@ function ViewQuote() {
     setDeleting(true);
     try {
       const response = await fetch(`/api/quotes/${id}`, { method: 'DELETE' });
-      if (!response.ok) throw new Error('No se pudo eliminar la cotización');
+      if (!response.ok) throw new Error(t('errors.delete'));
       navigate('/quotes');
     } catch (deleteError) {
       setActionError(deleteError.message);
@@ -152,7 +164,7 @@ function ViewQuote() {
         body: JSON.stringify({})
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'No se pudo generar el PDF');
+      if (!response.ok) throw new Error(data.error || t('errors.pdf'));
       window.open(download ? `${data.url}?download=1` : data.url, '_blank');
     } catch (pdfError) {
       setActionError(pdfError.message);
@@ -171,7 +183,7 @@ function ViewQuote() {
         body: JSON.stringify({})
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'No se pudo generar la imagen');
+      if (!response.ok) throw new Error(data.error || t('errors.png'));
       window.open(`${data.url}?download=1`, '_blank');
     } catch (pngError) {
       setActionError(pngError.message);
@@ -213,7 +225,7 @@ function ViewQuote() {
         })
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'No se pudo registrar la venta');
+      if (!response.ok) throw new Error(data.error || t('errors.sale'));
       await loadQuote();
       setSaleDialogOpen(false);
     } catch (saleError) {
@@ -224,7 +236,10 @@ function ViewQuote() {
   };
 
   const handleDeleteSale = async (sale) => {
-    if (!window.confirm(`¿Eliminar la venta del ${formatDate(sale.sale_date)} por ${money(sale.amount, currency)}?`)) {
+    if (!window.confirm(t('sales.confirmDelete', {
+      date: formatDate(sale.sale_date),
+      amount: money(sale.amount, currency)
+    }))) {
       return;
     }
 
@@ -232,7 +247,7 @@ function ViewQuote() {
     try {
       const response = await fetch(`/api/sales/${sale.id}`, { method: 'DELETE' });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'No se pudo eliminar la venta');
+      if (!response.ok) throw new Error(data.error || t('errors.deleteSale'));
       await loadQuote();
     } catch (saleError) {
       setActionError(saleError.message);
@@ -252,7 +267,7 @@ function ViewQuote() {
   }
 
   if (!quote) {
-    return <Alert severity="warning">Cotización no encontrada</Alert>;
+    return <Alert severity="warning">{t('errors.notFound')}</Alert>;
   }
 
   const quantity = Number(quote.quantity) || 1;
@@ -284,10 +299,10 @@ function ViewQuote() {
   const soldCount = sales.length;
   const statusCode = quote.status || (soldCount > 0 ? 'sold' : 'quoted');
   const statusLabel = statusCode === 'cancelled'
-    ? 'Cancelada'
+    ? t('status.cancelled')
     : statusCode === 'sold' || soldCount > 0
-      ? `Vendidos: ${soldCount || 1}`
-      : 'Cotizada';
+      ? t('status.sold', { count: soldCount || 1 })
+      : t('status.quoted');
   const statusColor = statusCode === 'cancelled' ? 'default' : (soldCount > 0 || statusCode === 'sold') ? 'success' : 'primary';
   const documentProducts = (documentData?.items || []).filter((item) => item.tipo === 'producto');
   const totalFilamentGrams = filaments.reduce((sum, item) => sum + Number(item.grams_used || 0), 0);
@@ -296,7 +311,7 @@ function ViewQuote() {
   return (
     <Box>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2, flexWrap: 'wrap' }}>
-        <IconButton component={Link} to="/quotes" aria-label="Volver a cotizaciones">
+        <IconButton component={Link} to="/quotes" aria-label={t('actions.backToQuotes')}>
           <ArrowBackIcon />
         </IconButton>
         <Typography variant="h4" component="h1" sx={{ flexGrow: 1, minWidth: 220 }}>
@@ -313,27 +328,27 @@ function ViewQuote() {
             to={hasBreakdown ? `/quote/edit/${id}` : `/quote/${id}/document`}
             startIcon={<EditIcon />}
           >
-            {hasBreakdown ? 'Editar cotización' : 'Editar documento'}
+            {hasBreakdown ? t('actions.editQuote') : t('actions.editDocument')}
           </Button>
           <Button variant="outlined" component={Link} to={`/quote/${id}/document`} startIcon={<DescriptionIcon />}>
-            Documento PDF
+            {t('actions.pdfDocument')}
           </Button>
           <Button variant="outlined" onClick={() => generatePdf(false)} startIcon={<PictureAsPdfIcon />} disabled={generatingPdf}>
-            {generatingPdf ? 'Generando...' : 'Ver PDF'}
+            {generatingPdf ? t('actions.generating') : t('actions.viewPdf')}
           </Button>
           <Button variant="outlined" onClick={() => generatePdf(true)} startIcon={<DownloadIcon />} disabled={generatingPdf}>
-            Descargar PDF
+            {t('actions.downloadPdf')}
           </Button>
           <Button variant="outlined" onClick={generatePng} startIcon={<ImageIcon />} disabled={generatingPng}>
-            {generatingPng ? 'Generando...' : 'Descargar PNG'}
+            {generatingPng ? t('actions.generating') : t('actions.downloadPng')}
           </Button>
         </Box>
         <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', ml: 'auto' }}>
           <Button variant="contained" color="success" onClick={openSaleDialog} startIcon={<PointOfSaleIcon />}>
-            Registrar venta
+            {t('actions.registerSale')}
           </Button>
           <IconButton
-            aria-label="Más acciones"
+            aria-label={t('actions.moreActions')}
             onClick={(event) => setMenuAnchor(event.currentTarget)}
           >
             <MoreVertIcon />
@@ -342,7 +357,7 @@ function ViewQuote() {
         <Menu anchorEl={menuAnchor} open={Boolean(menuAnchor)} onClose={() => setMenuAnchor(null)}>
           <MenuItem onClick={handleDuplicateQuote} disabled={duplicating}>
             <FileCopyIcon fontSize="small" sx={{ mr: 1 }} />
-            {duplicating ? 'Duplicando...' : 'Duplicar cotización'}
+            {duplicating ? t('actions.duplicating') : t('actions.duplicateQuote')}
           </MenuItem>
           <MenuItem
             onClick={() => {
@@ -352,7 +367,7 @@ function ViewQuote() {
             sx={{ color: 'error.main' }}
           >
             <DeleteIcon fontSize="small" sx={{ mr: 1 }} />
-            Eliminar cotización
+            {t('actions.deleteQuote')}
           </MenuItem>
         </Menu>
       </Box>
@@ -366,35 +381,39 @@ function ViewQuote() {
       <Grid container spacing={3} sx={{ mb: 3 }}>
         <Grid item xs={12} sm={6} md={3}>
           <Paper sx={{ p: 2.5, height: '100%' }}>
-            <Typography variant="body2" color="text.secondary">Total cotizado</Typography>
+            <Typography variant="body2" color="text.secondary">{t('summary.totalQuoted')}</Typography>
             <Typography variant="h5" fontWeight="bold">{money(total, currency)}</Typography>
             <Typography variant="caption" color="text.secondary">{quote.quote_number}</Typography>
           </Paper>
         </Grid>
         <Grid item xs={12} sm={6} md={3}>
           <Paper sx={{ p: 2.5, height: '100%' }}>
-            <Typography variant="body2" color="text.secondary">Vendido</Typography>
+            <Typography variant="body2" color="text.secondary">{t('summary.sold')}</Typography>
             <Typography variant="h5" fontWeight="bold">{money(soldTotal, currency)}</Typography>
-            <Typography variant="caption" color="text.secondary">{soldCount} {soldCount === 1 ? 'venta' : 'ventas'}</Typography>
-          </Paper>
-        </Grid>
-        <Grid item xs={12} sm={6} md={3}>
-          <Paper sx={{ p: 2.5, height: '100%' }}>
-            <Typography variant="body2" color="text.secondary">IVA de ventas</Typography>
-            <Typography variant="h5" fontWeight="bold">{money(ivaTotal, currency)}</Typography>
             <Typography variant="caption" color="text.secondary">
-              {sales.length > 0 ? `Neto ${money(netTotal, currency)}` : `Estimado ${money(estimatedIva, currency)}`}
+              {t('summary.salesCount', { count: soldCount })}
             </Typography>
           </Paper>
         </Grid>
         <Grid item xs={12} sm={6} md={3}>
           <Paper sx={{ p: 2.5, height: '100%' }}>
-            <Typography variant="body2" color="text.secondary">Saldo</Typography>
+            <Typography variant="body2" color="text.secondary">{t('summary.salesIva')}</Typography>
+            <Typography variant="h5" fontWeight="bold">{money(ivaTotal, currency)}</Typography>
+            <Typography variant="caption" color="text.secondary">
+              {sales.length > 0
+                ? t('summary.net', { value: money(netTotal, currency) })
+                : t('summary.estimated', { value: money(estimatedIva, currency) })}
+            </Typography>
+          </Paper>
+        </Grid>
+        <Grid item xs={12} sm={6} md={3}>
+          <Paper sx={{ p: 2.5, height: '100%' }}>
+            <Typography variant="body2" color="text.secondary">{t('summary.balance')}</Typography>
             <Typography variant="h5" fontWeight="bold" color={balance > 0 ? 'warning.main' : 'success.main'}>
               {money(balance, currency)}
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              {balance > 0 ? 'Pendiente de cobro' : 'Cobrado'}
+              {balance > 0 ? t('summary.pendingCollection') : t('summary.collected')}
             </Typography>
           </Paper>
         </Grid>
@@ -403,27 +422,27 @@ function ViewQuote() {
       <Grid container spacing={3}>
         <Grid item xs={12} lg={8}>
           <Paper sx={{ p: 3, mb: 3 }}>
-            <Typography variant="h6" sx={{ mb: 2 }}>Datos del cliente</Typography>
+            <Typography variant="h6" sx={{ mb: 2 }}>{t('customer.title')}</Typography>
             <Grid container spacing={2}>
               <Grid item xs={12} sm={6} md={3}>
-                <Typography variant="caption" color="text.secondary">Cliente</Typography>
+                <Typography variant="caption" color="text.secondary">{t('customer.customer')}</Typography>
                 <Typography>{quote.customer_name}</Typography>
               </Grid>
               <Grid item xs={12} sm={6} md={3}>
-                <Typography variant="caption" color="text.secondary">Fecha</Typography>
+                <Typography variant="caption" color="text.secondary">{t('customer.date')}</Typography>
                 <Typography>{formatDate(quote.date)}</Typography>
               </Grid>
               <Grid item xs={12} sm={6} md={3}>
-                <Typography variant="caption" color="text.secondary">Cantidad</Typography>
+                <Typography variant="caption" color="text.secondary">{t('customer.quantity')}</Typography>
                 <Typography>{quantity}</Typography>
               </Grid>
               <Grid item xs={12} sm={6} md={3}>
-                <Typography variant="caption" color="text.secondary">Ventas</Typography>
+                <Typography variant="caption" color="text.secondary">{t('customer.sales')}</Typography>
                 <Typography>{soldCount}</Typography>
               </Grid>
               {quote.notes && (
                 <Grid item xs={12}>
-                  <Typography variant="caption" color="text.secondary">Notas</Typography>
+                  <Typography variant="caption" color="text.secondary">{t('customer.notes')}</Typography>
                   <Typography variant="body2">{quote.notes}</Typography>
                 </Grid>
               )}
@@ -432,13 +451,13 @@ function ViewQuote() {
 
           {isMerged && (
             <Paper sx={{ p: 3, mb: 3 }}>
-              <Typography variant="h6" sx={{ mb: 2 }}>Productos del documento</Typography>
+              <Typography variant="h6" sx={{ mb: 2 }}>{t('documentProducts.title')}</Typography>
               {documentProducts.length > 0 ? (
                 <Table size="small">
                   <TableHead>
                     <TableRow>
-                      <TableCell>Producto</TableCell>
-                      <TableCell align="right">Precio</TableCell>
+                      <TableCell>{t('documentProducts.product')}</TableCell>
+                      <TableCell align="right">{t('documentProducts.price')}</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
@@ -459,13 +478,13 @@ function ViewQuote() {
                 </Table>
               ) : (
                 <Typography variant="body2" color="text.secondary">
-                  Esta cotización combina varios productos. El detalle está en el documento.
+                  {t('documentProducts.mergedHint')}
                 </Typography>
               )}
               {(quote.source_quotes || []).length > 0 && (
                 <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 2 }}>
                   <Typography variant="caption" color="text.secondary" sx={{ alignSelf: 'center' }}>
-                    Cotizaciones origen:
+                    {t('documentProducts.sourceQuotes')}
                   </Typography>
                   {quote.source_quotes.map((source) => (
                     <Chip
@@ -484,22 +503,22 @@ function ViewQuote() {
 
           {hasBreakdown && (
             <Paper sx={{ p: 3, mb: 3 }}>
-              <Typography variant="h6" sx={{ mb: 2 }}>Materiales y producción</Typography>
+              <Typography variant="h6" sx={{ mb: 2 }}>{t('materials.title')}</Typography>
               <Grid container spacing={2} sx={{ mb: 2 }}>
                 <Grid item xs={6} sm={3}>
-                  <Typography variant="caption" color="text.secondary">Costo de producción</Typography>
+                  <Typography variant="caption" color="text.secondary">{t('materials.productionCost')}</Typography>
                   <Typography fontWeight="bold">{money(productionCost, currency)}</Typography>
                 </Grid>
                 <Grid item xs={6} sm={3}>
-                  <Typography variant="caption" color="text.secondary">Filamento</Typography>
+                  <Typography variant="caption" color="text.secondary">{t('materials.filament')}</Typography>
                   <Typography fontWeight="bold">{totalFilamentGrams.toFixed(2)} g</Typography>
                 </Grid>
                 <Grid item xs={6} sm={3}>
-                  <Typography variant="caption" color="text.secondary">Purga</Typography>
+                  <Typography variant="caption" color="text.secondary">{t('materials.purge')}</Typography>
                   <Typography fontWeight="bold">{totalPurgeGrams.toFixed(2)} g</Typography>
                 </Grid>
                 <Grid item xs={6} sm={3}>
-                  <Typography variant="caption" color="text.secondary">Margen</Typography>
+                  <Typography variant="caption" color="text.secondary">{t('materials.margin')}</Typography>
                   <Typography fontWeight="bold">{Number(quote.markup_percent || 0)}%</Typography>
                 </Grid>
               </Grid>
@@ -509,10 +528,10 @@ function ViewQuote() {
                   <Table size="small">
                     <TableHead>
                       <TableRow>
-                        <TableCell>Material / color</TableCell>
-                        <TableCell align="right">Usado</TableCell>
-                        <TableCell align="right">Purga</TableCell>
-                        <TableCell align="right">Costo</TableCell>
+                        <TableCell>{t('materials.materialColor')}</TableCell>
+                        <TableCell align="right">{t('materials.used')}</TableCell>
+                        <TableCell align="right">{t('materials.purge')}</TableCell>
+                        <TableCell align="right">{t('materials.cost')}</TableCell>
                       </TableRow>
                     </TableHead>
                     <TableBody>
@@ -549,32 +568,39 @@ function ViewQuote() {
 
               {quote.print_setup && (
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-                  {quote.print_setup.printer_name} · {formatPrintTime(quote.print_setup.print_time)} · Energía {money(powerCost, currency)} · Depreciación {money(depreciationCost, currency)}
+                  {t('materials.printSetup', {
+                    printer: quote.print_setup.printer_name,
+                    time: formatPrintTime(quote.print_setup.print_time),
+                    energy: money(powerCost, currency),
+                    depreciation: money(depreciationCost, currency)
+                  })}
                 </Typography>
               )}
 
               {hardware.length > 0 && (
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-                  Hardware: {hardware.map((item) => `${item.hardware_name} ×${item.quantity}`).join(', ')}
+                  {t('materials.hardware', {
+                    items: hardware.map((item) => `${item.hardware_name} ×${item.quantity}`).join(', ')
+                  })}
                 </Typography>
               )}
 
               <Divider sx={{ my: 2 }} />
               <Grid container spacing={2}>
                 <Grid item xs={6} sm={3}>
-                  <Typography variant="caption" color="text.secondary">Subtotal</Typography>
+                  <Typography variant="caption" color="text.secondary">{t('materials.subtotal')}</Typography>
                   <Typography>{money(total - estimatedIva, currency)}</Typography>
                 </Grid>
                 <Grid item xs={6} sm={3}>
-                  <Typography variant="caption" color="text.secondary">IVA ({taxRate}%)</Typography>
+                  <Typography variant="caption" color="text.secondary">{t('materials.iva', { rate: taxRate })}</Typography>
                   <Typography>{money(estimatedIva, currency)}</Typography>
                 </Grid>
                 <Grid item xs={6} sm={3}>
-                  <Typography variant="caption" color="text.secondary">Descuento</Typography>
+                  <Typography variant="caption" color="text.secondary">{t('materials.discount')}</Typography>
                   <Typography>{Number(quote.discount_percent || 0)}%</Typography>
                 </Grid>
                 <Grid item xs={6} sm={3}>
-                  <Typography variant="caption" color="text.secondary">Total</Typography>
+                  <Typography variant="caption" color="text.secondary">{t('materials.total')}</Typography>
                   <Typography fontWeight="bold">{money(total, currency)}</Typography>
                 </Grid>
               </Grid>
@@ -583,45 +609,45 @@ function ViewQuote() {
 
           <Paper sx={{ p: 3 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, gap: 1, flexWrap: 'wrap' }}>
-              <Typography variant="h6">Ventas</Typography>
-              <Button size="small" startIcon={<AddIcon />} onClick={openSaleDialog}>Registrar venta</Button>
+              <Typography variant="h6">{t('sales.title')}</Typography>
+              <Button size="small" startIcon={<AddIcon />} onClick={openSaleDialog}>{t('actions.registerSale')}</Button>
             </Box>
             {sales.length === 0 ? (
               <Typography variant="body2" color="text.secondary">
-                Aún no hay ventas registradas. Puedes registrar varias ventas para esta cotización.
+                {t('sales.empty')}
               </Typography>
             ) : (
               <TableContainer>
                 <Table size="small">
                   <TableHead>
                     <TableRow>
-                      <TableCell>Fecha</TableCell>
-                      <TableCell>Forma de pago</TableCell>
-                      <TableCell>Referencia bancaria</TableCell>
-                      <TableCell align="right">Subtotal</TableCell>
-                      <TableCell align="right">IVA</TableCell>
-                      <TableCell align="right">Total</TableCell>
-                      <TableCell align="right">Quitar</TableCell>
+                      <TableCell>{t('sales.date')}</TableCell>
+                      <TableCell>{t('sales.paymentMethod')}</TableCell>
+                      <TableCell>{t('sales.bankReference')}</TableCell>
+                      <TableCell align="right">{t('sales.subtotal')}</TableCell>
+                      <TableCell align="right">{t('sales.iva')}</TableCell>
+                      <TableCell align="right">{t('sales.total')}</TableCell>
+                      <TableCell align="right">{t('sales.remove')}</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
                     {sales.map((sale) => (
                       <TableRow key={sale.id}>
                         <TableCell>{formatDate(sale.sale_date)}</TableCell>
-                        <TableCell>{sale.payment_method || '-'}</TableCell>
+                        <TableCell>{paymentLabel(sale.payment_method)}</TableCell>
                         <TableCell>{sale.bank_reference || '-'}</TableCell>
                         <TableCell align="right">{money(sale.subtotal, currency)}</TableCell>
                         <TableCell align="right">{money(sale.iva_amount, currency)}</TableCell>
                         <TableCell align="right"><strong>{money(sale.amount, currency)}</strong></TableCell>
                         <TableCell align="right">
-                          <IconButton size="small" color="error" onClick={() => handleDeleteSale(sale)} aria-label="Eliminar venta">
+                          <IconButton size="small" color="error" onClick={() => handleDeleteSale(sale)} aria-label={t('sales.deleteSale')}>
                             <DeleteIcon fontSize="small" />
                           </IconButton>
                         </TableCell>
                       </TableRow>
                     ))}
                     <TableRow>
-                      <TableCell colSpan={3} align="right"><strong>Total</strong></TableCell>
+                      <TableCell colSpan={3} align="right"><strong>{t('sales.total')}</strong></TableCell>
                       <TableCell align="right"><strong>{money(netTotal, currency)}</strong></TableCell>
                       <TableCell align="right"><strong>{money(ivaTotal, currency)}</strong></TableCell>
                       <TableCell align="right"><strong>{money(soldTotal, currency)}</strong></TableCell>
@@ -637,8 +663,8 @@ function ViewQuote() {
         <Grid item xs={12} lg={4}>
           <Paper sx={{ p: 3, mb: 3 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-              <Typography variant="h6">Imagen del producto</Typography>
-              <Button size="small" component={Link} to={`/quote/${id}/document`}>Gestionar</Button>
+              <Typography variant="h6">{t('image.title')}</Typography>
+              <Button size="small" component={Link} to={`/quote/${id}/document`}>{t('actions.manage')}</Button>
             </Box>
             {primaryImage ? (
               <Box
@@ -659,7 +685,7 @@ function ViewQuote() {
             ) : (
               <Box sx={{ border: '1px dashed', borderColor: 'divider', borderRadius: 2, p: 3, textAlign: 'center', color: 'text.secondary' }}>
                 <ImageIcon sx={{ fontSize: 36, mb: 1 }} />
-                <Typography variant="body2">Sin imagen principal</Typography>
+                <Typography variant="body2">{t('image.noPrimary')}</Typography>
               </Box>
             )}
             {images.length > 1 && (
@@ -685,38 +711,38 @@ function ViewQuote() {
           </Paper>
 
           <Paper sx={{ p: 3 }}>
-            <Typography variant="h6" sx={{ mb: 2 }}>Resumen de cuenta</Typography>
+            <Typography variant="h6" sx={{ mb: 2 }}>{t('account.title')}</Typography>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-              <Typography variant="body2">Total cotizado</Typography>
+              <Typography variant="body2">{t('account.totalQuoted')}</Typography>
               <Typography variant="body2">{money(total, currency)}</Typography>
             </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-              <Typography variant="body2">Subtotal vendido</Typography>
+              <Typography variant="body2">{t('account.soldSubtotal')}</Typography>
               <Typography variant="body2">{money(netTotal, currency)}</Typography>
             </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-              <Typography variant="body2">IVA vendido</Typography>
+              <Typography variant="body2">{t('account.soldIva')}</Typography>
               <Typography variant="body2">{money(ivaTotal, currency)}</Typography>
             </Box>
             <Divider sx={{ my: 1 }} />
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-              <Typography variant="body2" fontWeight="bold">Saldo</Typography>
+              <Typography variant="body2" fontWeight="bold">{t('account.balance')}</Typography>
               <Typography variant="body2" fontWeight="bold">{money(balance, currency)}</Typography>
             </Box>
             <Typography variant="caption" color="text.secondary">
-              El IVA de cada venta se guarda por separado para contabilidad.
+              {t('account.ivaNote')}
             </Typography>
           </Paper>
         </Grid>
       </Grid>
 
       <Dialog open={saleDialogOpen} onClose={() => setSaleDialogOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Registrar venta</DialogTitle>
+        <DialogTitle>{t('saleDialog.title')}</DialogTitle>
         <DialogContent>
           <Grid container spacing={2} sx={{ mt: 0.5 }}>
             <Grid item xs={12} sm={6}>
               <TextField
-                label="Fecha de venta"
+                label={t('saleDialog.saleDate')}
                 type="date"
                 fullWidth
                 value={saleForm.sale_date}
@@ -726,7 +752,7 @@ function ViewQuote() {
             </Grid>
             <Grid item xs={12} sm={6}>
               <TextField
-                label="Importe total"
+                label={t('saleDialog.amount')}
                 type="number"
                 fullWidth
                 value={saleForm.amount}
@@ -736,39 +762,39 @@ function ViewQuote() {
             <Grid item xs={12} sm={6}>
               <TextField
                 select
-                label="Forma de pago"
+                label={t('saleDialog.paymentMethod')}
                 fullWidth
                 value={saleForm.payment_method}
                 onChange={(event) => updateSaleField('payment_method', event.target.value)}
               >
-                <MenuItem value="Transferencia">Transferencia</MenuItem>
-                <MenuItem value="Efectivo">Efectivo</MenuItem>
-                <MenuItem value="Tarjeta">Tarjeta</MenuItem>
-                <MenuItem value="Otro">Otro</MenuItem>
+                <MenuItem value="Transferencia">{t('saleDialog.paymentMethods.transfer')}</MenuItem>
+                <MenuItem value="Efectivo">{t('saleDialog.paymentMethods.cash')}</MenuItem>
+                <MenuItem value="Tarjeta">{t('saleDialog.paymentMethods.card')}</MenuItem>
+                <MenuItem value="Otro">{t('saleDialog.paymentMethods.other')}</MenuItem>
               </TextField>
             </Grid>
             <Grid item xs={12} sm={6}>
               <TextField
-                label="Referencia bancaria"
+                label={t('saleDialog.bankReference')}
                 fullWidth
                 value={saleForm.bank_reference}
                 onChange={(event) => updateSaleField('bank_reference', event.target.value)}
-                helperText="Para conciliar con el movimiento del banco"
+                helperText={t('saleDialog.bankReferenceHelper')}
               />
             </Grid>
             <Grid item xs={12} sm={6}>
               <TextField
-                label="IVA (opcional)"
+                label={t('saleDialog.iva')}
                 type="number"
                 fullWidth
                 value={saleForm.iva_amount}
                 onChange={(event) => updateSaleField('iva_amount', event.target.value)}
-                helperText={`Vacío = ${taxRate}% incluido en el importe`}
+                helperText={t('saleDialog.ivaHelper', { rate: taxRate })}
               />
             </Grid>
             <Grid item xs={12} sm={6}>
               <TextField
-                label="Notas"
+                label={t('saleDialog.notes')}
                 fullWidth
                 value={saleForm.notes}
                 onChange={(event) => updateSaleField('notes', event.target.value)}
@@ -777,24 +803,24 @@ function ViewQuote() {
           </Grid>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setSaleDialogOpen(false)}>Cancelar</Button>
+          <Button onClick={() => setSaleDialogOpen(false)}>{t('actions.cancel')}</Button>
           <Button variant="contained" onClick={handleSaveSale} disabled={savingSale}>
-            {savingSale ? 'Guardando...' : 'Guardar venta'}
+            {savingSale ? t('actions.saving') : t('actions.saveSale')}
           </Button>
         </DialogActions>
       </Dialog>
 
       <Dialog open={deleteDialogOpen} onClose={() => setDeleteDialogOpen(false)}>
-        <DialogTitle>Eliminar cotización</DialogTitle>
+        <DialogTitle>{t('deleteDialog.title')}</DialogTitle>
         <DialogContent>
           <DialogContentText>
-            ¿Eliminar la cotización "{quote.title}"? Se eliminarán también sus ventas, imágenes y documentos. Esta acción no se puede deshacer.
+            {t('deleteDialog.content', { title: quote.title })}
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setDeleteDialogOpen(false)}>Cancelar</Button>
+          <Button onClick={() => setDeleteDialogOpen(false)}>{t('actions.cancel')}</Button>
           <Button onClick={handleDeleteQuote} color="error" disabled={deleting}>
-            {deleting ? <CircularProgress size={20} /> : 'Eliminar'}
+            {deleting ? <CircularProgress size={20} /> : t('actions.delete')}
           </Button>
         </DialogActions>
       </Dialog>

@@ -1,0 +1,60 @@
+{
+  "title": "Administración de hardware",
+  "loading": "Cargando hardware...",
+  "error": "Error: {{message}}",
+  "tabs": {
+    "active": "Activo",
+    "archived": "Archivado"
+  },
+  "empty": {
+    "active": "No se encontraron artículos de hardware activos. Agrega hardware para comenzar.",
+    "archived": "No se encontraron artículos de hardware archivados."
+  },
+  "actions": {
+    "add": "Agregar hardware",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "delete": "Eliminar",
+    "clear": "Limpiar",
+    "apply": "Aplicar"
+  },
+  "table": {
+    "name": "Nombre",
+    "unitPrice": "Precio unitario",
+    "link": "Enlace",
+    "actions": "Acciones",
+    "noLink": "Sin enlace"
+  },
+  "tooltips": {
+    "openLink": "Abrir enlace",
+    "edit": "Editar hardware",
+    "archive": "Archivar hardware",
+    "unarchive": "Desarchivar hardware",
+    "delete": "Eliminar hardware"
+  },
+  "dialog": {
+    "addTitle": "Agregar nuevo hardware",
+    "editTitle": "Editar hardware"
+  },
+  "form": {
+    "name": "Nombre",
+    "unitPrice": "Precio unitario",
+    "linkOptional": "Enlace (opcional)",
+    "namePlaceholder": "p. ej., perno hexagonal M3, tira LED",
+    "linkPlaceholder": "p. ej., https://amazon.com/..."
+  },
+  "deleteDialog": {
+    "title": "Eliminar hardware",
+    "message": "¿Estás seguro de que deseas eliminar el hardware \"{{name}}\"? Esta acción no se puede deshacer."
+  },
+  "filter": {
+    "by": "Filtrar por {{column}}"
+  },
+  "errors": {
+    "fetch": "No se pudo cargar el hardware",
+    "create": "No se pudo crear el artículo de hardware",
+    "update": "No se pudo actualizar el artículo de hardware",
+    "delete": "No se pudo eliminar el artículo de hardware",
+    "toggleStatus": "No se pudo actualizar el estado del hardware"
+  }
+}

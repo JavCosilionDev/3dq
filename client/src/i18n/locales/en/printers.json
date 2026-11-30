@@ -1,0 +1,74 @@
+{
+  "title": "Printer Management",
+  "loading": "Loading printers...",
+  "error": "Error: {{message}}",
+  "addPrinter": "Add Printer",
+  "actions": {
+    "edit": "Edit Printer",
+    "archive": "Archive Printer",
+    "unarchive": "Unarchive Printer",
+    "delete": "Delete Printer"
+  },
+  "tabs": {
+    "active": "Active",
+    "archived": "Archived"
+  },
+  "empty": {
+    "active": "No active printers found. Add a printer to get started.",
+    "archived": "No archived printers found."
+  },
+  "table": {
+    "name": "Name",
+    "materialDiameter": "Material Diameter",
+    "price": "Price",
+    "depreciationTime": "Depreciation Time",
+    "serviceCost": "Service Cost",
+    "powerUsage": "Power Usage",
+    "depreciationPerHour": "Depr./Hour",
+    "actions": "Actions"
+  },
+  "units": {
+    "mm": "mm",
+    "hours": "hrs",
+    "watts": "W"
+  },
+  "values": {
+    "millimeters": "{{value}} mm",
+    "hours": "{{value}} hrs",
+    "watts": "{{value}} W"
+  },
+  "dialog": {
+    "addTitle": "Add New Printer",
+    "editTitle": "Edit Printer",
+    "name": "Name",
+    "namePlaceholder": "e.g., Prusa MK3S+, Bambu X1C",
+    "materialDiameter": "Material Diameter",
+    "price": "Printer Price",
+    "depreciationTime": "Depreciation Time",
+    "serviceCost": "Service Cost",
+    "powerUsage": "Power Usage",
+    "powerUsageHelper": "Average power consumption in watts while printing",
+    "depreciationPerHour": "Depreciation per Hour",
+    "cancel": "Cancel",
+    "save": "Save"
+  },
+  "deleteDialog": {
+    "title": "Delete Printer",
+    "message": "Are you sure you want to delete the printer \"{{name}}\"? This action cannot be undone.",
+    "note": "Note: You cannot delete a printer that is used in any quotes. Consider archiving it instead.",
+    "cancel": "Cancel",
+    "delete": "Delete"
+  },
+  "filter": {
+    "label": "Filter by {{column}}",
+    "clear": "Clear",
+    "apply": "Apply"
+  },
+  "errors": {
+    "fetch": "Failed to fetch printers",
+    "create": "Failed to create printer",
+    "update": "Failed to update printer",
+    "delete": "Failed to delete printer",
+    "toggleStatus": "Failed to update printer status"
+  }
+}

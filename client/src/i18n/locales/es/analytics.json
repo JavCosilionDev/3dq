@@ -1,0 +1,95 @@
+{
+  "title": "Análisis",
+  "subtitle": "Ventas, filamento, purga y conversión de cotizaciones.",
+  "loadError": "No se pudieron cargar los análisis",
+  "actions": {
+    "viewSales": "Ver ventas"
+  },
+  "kpi": {
+    "revenue": {
+      "label": "Ingresos",
+      "hint_one": "{{count}} venta",
+      "hint_other": "{{count}} ventas"
+    },
+    "iva": {
+      "label": "IVA acumulado",
+      "hint": "Neto {{value}}"
+    },
+    "averageTicket": {
+      "label": "Ticket promedio",
+      "hint_one": "{{count}} cotización vendida",
+      "hint_other": "{{count}} cotizaciones vendidas"
+    },
+    "conversion": {
+      "label": "Conversión",
+      "hint": "{{sold}} de {{total}} cotizaciones"
+    }
+  },
+  "charts": {
+    "weekly": {
+      "title": "Ventas por semana",
+      "subtitle": "Últimas 12 semanas",
+      "series": "Ventas"
+    },
+    "payments": {
+      "title": "Formas de pago",
+      "subtitle": "Participación por importe"
+    },
+    "monthly": {
+      "title": "Ingresos por mes",
+      "subtitle": "Últimos 12 meses",
+      "series": "Ingresos"
+    },
+    "materials": {
+      "title": "Filamento por material",
+      "subtitle": "Gramos consumidos en ventas"
+    },
+    "purge": {
+      "title": "Purga por color",
+      "subtitle": "Gramos desperdiciados por color y material",
+      "series": "Purga",
+      "empty": "Registra purga en los filamentos para ver este gráfico."
+    },
+    "colors": {
+      "title": "Colores usados",
+      "subtitle": "Gramos por material y color",
+      "empty": "Sin datos",
+      "columns": {
+        "color": "Color",
+        "material": "Material",
+        "used": "Usado",
+        "purge": "Purga"
+      }
+    }
+  },
+  "metrics": {
+    "filament": {
+      "label": "Filamento consumido",
+      "hint": "En cotizaciones vendidas"
+    },
+    "purge": {
+      "label": "Purga generada",
+      "hint": "{{value}}% del filamento"
+    },
+    "printTime": {
+      "label": "Tiempo de impresión",
+      "hint": "Suma de configuraciones vendidas"
+    }
+  },
+  "topModels": {
+    "title": "Modelos más vendidos",
+    "empty": "Sin ventas registradas",
+    "columns": {
+      "model": "Modelo",
+      "folio": "Folio",
+      "sales": "Ventas",
+      "revenue": "Ingresos"
+    }
+  },
+  "printers": {
+    "title": "Impresoras",
+    "empty": "Sin datos de impresión.",
+    "jobs_one": "{{count}} trabajo · {{hours}} h",
+    "jobs_other": "{{count}} trabajos · {{hours}} h"
+  }
+}

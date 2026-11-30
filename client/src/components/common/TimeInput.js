@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { TextField, InputAdornment, Typography } from '@mui/material';
 
 /**
@@ -25,6 +26,7 @@ function TimeInput({
   sx = {},
   ...props 
 }) {
+  const { t } = useTranslation('quoteBuilder');
   // Store the display value (what user types)
   const [displayValue, setDisplayValue] = useState('');
   
@@ -109,7 +111,7 @@ function TimeInput({
       InputProps={{
         endAdornment: <InputAdornment position="end">
           <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
-            1d 6h 30m
+            {t('timeInput.hint')}
           </Typography>
         </InputAdornment>,
       }}

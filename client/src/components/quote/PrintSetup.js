@@ -1,4 +1,5 @@
 import React, { useContext, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Grid,
   TextField,
@@ -21,6 +22,7 @@ function PrintSetup({
   currencySymbol
 }) {
   const { settings } = useContext(SettingsContext);
+  const { t } = useTranslation('quoteBuilder');
 
   // Update costs when print time or printer changes
   useEffect(() => {
@@ -68,26 +70,26 @@ function PrintSetup({
 
   return (
     <Paper sx={{ p: { xs: 2, sm: 2.5 }, mb: 2, borderRadius: 2 }}>
-      <Typography variant="h6">Impresión</Typography>
+      <Typography variant="h6">{t('print.title')}</Typography>
       <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 2 }}>
-        Tiempo, energía y depreciación de la impresora.
+        {t('print.description')}
       </Typography>
 
       {noPrintersAvailable && (
         <Typography color="text.secondary" variant="body2" sx={{ mb: 2 }}>
-          No hay impresoras disponibles. Agrega una en la sección de Impresoras.
+          {t('print.noPrintersAvailable')}
         </Typography>
       )}
 
       <Grid container spacing={{ xs: 1.5, sm: 2 }}>
         <Grid item xs={12} sm={6} md={3}>
           <FormControl fullWidth size="small" disabled={noPrintersAvailable}>
-            <InputLabel id="printer-label">Impresora</InputLabel>
+            <InputLabel id="printer-label">{t('print.printer')}</InputLabel>
             <Select
               labelId="printer-label"
               value={printSetup.printer_id}
               onChange={handlePrinterChange}
-              label="Impresora"
+              label={t('print.printer')}
             >
               {printers.map((printer) => (
                 <MenuItem key={printer.id} value={printer.id}>
@@ -100,7 +102,7 @@ function PrintSetup({
         <Grid item xs={12} sm={6} md={3}>
           <TimeInput
             name="print_time"
-            label="Tiempo de impresión"
+            label={t('print.printTime')}
             value={printSetup.print_time}
             onChange={handlePrintTimeChange}
             fullWidth
@@ -110,7 +112,7 @@ function PrintSetup({
         </Grid>
         <Grid item xs={6} sm={6} md={3}>
           <TextField
-            label="Costo de energía"
+            label={t('print.energyCost')}
             size="small"
             value={Number(printSetup.power_cost || 0).toFixed(2)}
             InputProps={{
@@ -122,7 +124,7 @@ function PrintSetup({
         </Grid>
         <Grid item xs={6} sm={6} md={3}>
           <TextField
-            label="Depreciación"
+            label={t('print.depreciation')}
             size="small"
             value={Number(printSetup.depreciation_cost || 0).toFixed(2)}
             InputProps={{
@@ -136,7 +138,7 @@ function PrintSetup({
 
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
         <Typography variant="subtitle1" fontWeight="medium">
-          Costo de impresión: {currencySymbol}{totalPrintCost.toFixed(2)}
+          {t('print.total', { value: `${currencySymbol}${totalPrintCost.toFixed(2)}` })}
         </Typography>
       </Box>
     </Paper>

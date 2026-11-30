@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   Box,
   Grid,
@@ -31,6 +32,7 @@ function HomePage() {
   const [error, setError] = useState(null);
   const navigate = useNavigate();
   const { settings } = useContext(SettingsContext);
+  const { t } = useTranslation('home');
 
   // Fetch counts from API
   useEffect(() => {
@@ -70,7 +72,7 @@ function HomePage() {
         setLoading(false);
       } catch (error) {
         console.error('Error fetching counts:', error);
-        setError('Failed to load data. Please try again later.');
+        setError(t('errors.loadFailed'));
         setLoading(false);
       }
     };
@@ -86,55 +88,55 @@ function HomePage() {
   // Main card data
   const mainCards = [
     {
-      title: 'Quotes',
+      title: t('cards.quotes.title'),
       icon: <DescriptionIcon sx={{ fontSize: 60, color: settings.accent_color || '#E53935' }} />,
       count: counts.quotes,
       path: '/quotes',
-      description: 'Manage your quotes and create new ones'
+      description: t('cards.quotes.description')
     },
     {
-      title: 'Filaments',
+      title: t('cards.filaments.title'),
       icon: <PaletteIcon sx={{ fontSize: 60, color: settings.accent_color || '#E53935' }} />,
       count: counts.filaments,
       path: '/filaments',
-      description: 'View and manage your filament inventory'
+      description: t('cards.filaments.description')
     },
     {
-      title: 'Printers',
+      title: t('cards.printers.title'),
       icon: <PrintIcon sx={{ fontSize: 60, color: settings.accent_color || '#E53935' }} />,
       count: counts.printers,
       path: '/printers',
-      description: 'Configure your 3D printers'
+      description: t('cards.printers.description')
     },
     {
-      title: 'Hardware',
+      title: t('cards.hardware.title'),
       icon: <HardwareIcon sx={{ fontSize: 60, color: settings.accent_color || '#E53935' }} />,
       count: counts.hardware,
       path: '/hardware',
-      description: 'Manage additional hardware components'
+      description: t('cards.hardware.description')
     }
   ];
   
   // Secondary card data
   const secondaryCards = [
     {
-      title: 'Quick Cost',
+      title: t('cards.quickCost.title'),
       icon: <FlashOnIcon sx={{ fontSize: 40, color: settings.accent_color || '#E53935' }} />,
       path: '/quick-cost',
-      description: 'Generate quick cost estimates'
+      description: t('cards.quickCost.description')
     },
     {
-      title: 'Settings',
+      title: t('cards.settings.title'),
       icon: <SettingsIcon sx={{ fontSize: 40, color: settings.accent_color || '#E53935' }} />,
       path: '/settings',
-      description: 'Configure application settings'
+      description: t('cards.settings.description')
     }
   ];
 
   if (loading) {
     return (
       <Box sx={{ p: 3 }}>
-        <Typography>Loading data...</Typography>
+        <Typography>{t('loading')}</Typography>
       </Box>
     );
   }
@@ -151,7 +153,7 @@ function HomePage() {
     <Box>
       <Box sx={{ mb: 4, textAlign: 'center' }}>
         <Typography variant="h6" color="text.secondary" sx={{ maxWidth: 800, mx: 'auto' }}>
-          Welcome to 3DQ - Your 3D Print Quoting Tool
+          {t('welcome')}
         </Typography>
       </Box>
 

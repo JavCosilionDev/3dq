@@ -1,5 +1,6 @@
 import React, { useContext } from 'react';
 import { useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   AppBar,
   Toolbar,
@@ -14,44 +15,45 @@ import SidebarContext from '../../context/SidebarContext';
 function TopBar() {
   const location = useLocation();
   const { toggleSidebar } = useContext(SidebarContext);
+  const { t } = useTranslation('nav');
   const theme = useTheme();
   
   // Get page title based on current route
   const getPageTitle = () => {
     switch (location.pathname) {
       case '/':
-        return 'Inicio';
+        return t('titles.home');
       case '/quick-cost':
-        return 'Costo rápido';
+        return t('titles.quickCost');
       case '/quotes':
-        return 'Cotizaciones';
+        return t('titles.quotes');
       case '/quotes/merge':
-        return 'Unir cotizaciones';
+        return t('titles.mergeQuotes');
       case '/sales':
-        return 'Ventas';
+        return t('titles.sales');
       case '/analytics':
-        return 'Análisis';
+        return t('titles.analytics');
       case '/filaments':
-        return 'Filamentos';
+        return t('titles.filaments');
       case '/printers':
-        return 'Impresoras';
+        return t('titles.printers');
       case '/hardware':
-        return 'Hardware';
+        return t('titles.hardware');
       case '/settings':
-        return 'Configuración';
+        return t('titles.settings');
       case '/quote/new':
-        return 'Nueva cotización';
+        return t('titles.newQuote');
       default:
         if (location.pathname.endsWith('/document') && location.pathname.startsWith('/quote/')) {
-          return 'Documento PDF';
+          return t('titles.document');
         }
         if (location.pathname.startsWith('/quote/edit/')) {
-          return 'Editar cotización';
+          return t('titles.editQuote');
         }
         if (location.pathname.startsWith('/quote/')) {
-          return 'Cotización';
+          return t('titles.quote');
         }
-        return 'Impremática';
+        return t('titles.fallback');
     }
   };
 
@@ -68,7 +70,7 @@ function TopBar() {
       <Toolbar>
         <IconButton
           color="inherit"
-          aria-label="toggle sidebar"
+          aria-label={t('toggleSidebar')}
           edge="start"
           onClick={toggleSidebar}
           sx={{ mr: 2 }}

@@ -1,0 +1,30 @@
+{
+  "title": "Costo rápido",
+  "errors": {
+    "fetchFilaments": "No se pudieron obtener los filamentos",
+    "fetchPrinters": "No se pudieron obtener las impresoras",
+    "selectBoth": "Selecciona un filamento y una impresora",
+    "weightRequired": "El peso debe ser mayor que 0",
+    "printTimeRequired": "El tiempo de impresión debe ser mayor que 0"
+  },
+  "form": {
+    "title": "Ingresa los datos de impresión",
+    "filament": "Filamento",
+    "filamentWeight": "Peso del filamento",
+    "printer": "Impresora",
+    "printTime": "Tiempo de impresión",
+    "calculate": "Calcular costo"
+  },
+  "units": {
+    "grams": "gramos"
+  },
+  "result": {
+    "title": "Costos de producción estimados",
+    "breakdown": "Desglose de costos",
+    "filament": "Filamento: {{name}} ({{weight}} g) - {{amount}}",
+    "printer": "Impresora: {{name}} ({{hours}} h)",
+    "electricity": "Costo de electricidad: {{amount}}",
+    "depreciation": "Depreciación de la impresora: {{amount}}",
+    "total": "Costo total de producción: {{amount}}"
+  }
+}

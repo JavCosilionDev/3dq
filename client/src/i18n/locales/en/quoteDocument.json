@@ -1,0 +1,103 @@
+{
+  "title": "PDF document",
+  "actions": {
+    "save": "Save",
+    "saving": "Saving...",
+    "generating": "Generating...",
+    "downloadPng": "Download PNG",
+    "saveAndGeneratePdf": "Save and generate PDF"
+  },
+  "sections": {
+    "documentData": "Document data",
+    "documentLines": "Document lines",
+    "calculatedTotals": "Calculated totals",
+    "images": "Images",
+    "preview": "Preview"
+  },
+  "fields": {
+    "issueDate": "Issue date",
+    "client": "Client",
+    "quantity": "Quantity",
+    "gift": "Gift",
+    "model": "Model",
+    "listSubtotal": "List subtotal",
+    "targetTotal": "Target total",
+    "taxPercent": "Tax %",
+    "discountPercent": "Discount %",
+    "discountMode": "Discount mode",
+    "discountAmount": "Discount amount",
+    "pricesIncludeTax": "Prices include tax",
+    "showItemPrice": "Show price per item",
+    "durationMinutes": "Duration in minutes",
+    "shipping": "Shipping",
+    "shippingIncludesTax": "Shipping includes tax",
+    "deliveryNote": "Delivery note",
+    "documentNotes": "Document notes",
+    "color": "Color",
+    "purge": "Purge",
+    "price": "Price",
+    "quantityShort": "Qty."
+  },
+  "discountModes": {
+    "referencial": "Reference",
+    "real": "Actual",
+    "sin_descuento": "No discount"
+  },
+  "lineTypes": {
+    "descripcion": "Description",
+    "filamento": "Filament",
+    "hardware": "Hardware",
+    "mano_obra": "Labour",
+    "producto": "Product"
+  },
+  "table": {
+    "type": "Type",
+    "textOrMaterial": "Text / material",
+    "colorAndPurge": "Color and purge",
+    "gramsOrPrice": "Grams / price",
+    "detail": "Detail",
+    "visible": "Visible",
+    "remove": "Remove"
+  },
+  "totals": {
+    "subtotal": "Subtotal",
+    "discount": "Discount",
+    "tax": "Tax",
+    "total": "Total"
+  },
+  "images": {
+    "count_one": "{{count}} image",
+    "count_other": "{{count}} images",
+    "empty": "Add a product image",
+    "uploading": "Uploading...",
+    "add": "Add image",
+    "markPrimary": "Mark as primary",
+    "deleteImage": "Delete image",
+    "primaryHint": "The primary image appears in the PDF and in the PNG image for the client."
+  },
+  "preview": {
+    "description": "The PDF uses the Impremática template. The PNG image is generated without extra margins and in high resolution."
+  },
+  "messages": {
+    "saved": "Document saved",
+    "pdfGenerated": "PDF generated: {{filename}}",
+    "imageGenerated": "Image generated: {{filename}}",
+    "imageAdded": "Image added"
+  },
+  "errors": {
+    "loadDocument": "Could not load the document",
+    "saveDocument": "Could not save the document",
+    "generatePdf": "Could not generate the PDF",
+    "generateImage": "Could not generate the image",
+    "imageTooLarge": "The image exceeds 12 MB",
+    "uploadImage": "Could not upload the image",
+    "markPrimary": "Could not mark the image",
+    "deleteImage": "Could not delete the image"
+  },
+  "confirm": {
+    "deleteImage": "Delete this image?"
+  },
+  "empty": {
+    "notFound": "Document not found"
+  }
+}

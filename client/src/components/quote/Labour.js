@@ -1,4 +1,5 @@
 import React, { useContext, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Grid,
   TextField,
@@ -15,6 +16,7 @@ function Labour({
   currencySymbol
 }) {
   const { settings } = useContext(SettingsContext);
+  const { t } = useTranslation('quoteBuilder');
 
   // Update total labour cost when any time or rate changes
   useEffect(() => {
@@ -59,16 +61,16 @@ function Labour({
 
   return (
     <Paper sx={{ p: { xs: 2, sm: 2.5 }, mb: 2, borderRadius: 2 }}>
-      <Typography variant="h6">Mano de obra</Typography>
+      <Typography variant="h6">{t('labour.title')}</Typography>
       <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 2 }}>
-        Tiempo de diseño, preparación y acabados.
+        {t('labour.description')}
       </Typography>
 
       <Grid container spacing={{ xs: 1.5, sm: 2 }}>
         <Grid item xs={6} sm={6} md={3}>
           <TimeInput
             name="design_minutes"
-            label="Diseño"
+            label={t('labour.design')}
             value={labour.design_minutes}
             onChange={handleInputChange}
             fullWidth
@@ -78,7 +80,7 @@ function Labour({
         <Grid item xs={6} sm={6} md={3}>
           <TimeInput
             name="preparation_minutes"
-            label="Preparación"
+            label={t('labour.preparation')}
             value={labour.preparation_minutes}
             onChange={handleInputChange}
             fullWidth
@@ -88,7 +90,7 @@ function Labour({
         <Grid item xs={6} sm={6} md={3}>
           <TimeInput
             name="post_processing_minutes"
-            label="Postprocesado"
+            label={t('labour.postProcessing')}
             value={labour.post_processing_minutes}
             onChange={handleInputChange}
             fullWidth
@@ -98,7 +100,7 @@ function Labour({
         <Grid item xs={6} sm={6} md={3}>
           <TimeInput
             name="other_minutes"
-            label="Otros"
+            label={t('labour.other')}
             value={labour.other_minutes}
             onChange={handleInputChange}
             fullWidth
@@ -108,7 +110,7 @@ function Labour({
         <Grid item xs={12} sm={6} md={3}>
           <TextField
             name="labour_rate_per_hour"
-            label="Tarifa por hora"
+            label={t('labour.hourlyRate')}
             type="number"
             size="small"
             value={labour.labour_rate_per_hour}
@@ -116,13 +118,13 @@ function Labour({
             fullWidth
             InputProps={{
               startAdornment: <InputAdornment position="start">{currencySymbol}</InputAdornment>,
-              endAdornment: <InputAdornment position="end">/ h</InputAdornment>
+              endAdornment: <InputAdornment position="end">{t('labour.perHour')}</InputAdornment>
             }}
           />
         </Grid>
         <Grid item xs={12} sm={6} md={3}>
           <TextField
-            label="Costo de mano de obra"
+            label={t('labour.totalCost')}
             size="small"
             value={Number(labour.total_cost || 0).toFixed(2)}
             InputProps={{

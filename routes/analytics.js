@@ -22,13 +22,18 @@ function shortDate(date) {
   return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}`;
 }
 
-const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const MONTHS = {
+  es: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+};
 
 module.exports = (db) => {
   const router = express.Router();
 
   router.get('/analytics', (req, res) => {
     try {
+      const locale = req.query.locale === 'en' ? 'en' : 'es';
+      const months = MONTHS[locale];
       const sales = db.prepare(`
         SELECT sales.*, quotes.quote_number, quotes.title, quotes.customer_name
         FROM sales
@@ -73,7 +78,7 @@ module.exports = (db) => {
         const month = new Date(now.getFullYear(), now.getMonth() - index, 1, 12);
         const key = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}`;
         monthlyMap.set(key, {
-          label: `${MONTHS[month.getMonth()]} ${String(month.getFullYear()).slice(2)}`,
+          label: `${months[month.getMonth()]} ${String(month.getFullYear()).slice(2)}`,
           total: 0,
           count: 0,
         });

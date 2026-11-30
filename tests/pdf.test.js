@@ -130,3 +130,19 @@ test('genera la variante de varios productos con precios', async () => {
   assert.match(text, /Descuento:\s*-\$55\.00/);
   assert.match(text, /Total:\s*\$200\.00/);
 });
+
+test('genera el PDF en inglés cuando el idioma del documento es en', async () => {
+  const fixture = loadFixture('IMP26-0034');
+  const { document, totals } = normalizeDocument(fixture);
+  const html = renderHtml(document, totals, { ...settings(), pdf_language: 'en' });
+  const pdf = await renderPdf(html);
+  const text = (await pdfParse(pdf)).text;
+
+  assert.match(text, /Print #: IMP26-0034/);
+  assert.match(text, /Client: General/);
+  assert.match(text, /Print duration: 2d 10h 7m/);
+  assert.match(text, /Description/);
+  assert.match(text, /Total:\s*\$900/);
+  assert.doesNotMatch(text, /Impresión #/);
+  assert.doesNotMatch(text, /Duración de impresión/);
+});

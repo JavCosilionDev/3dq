@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useContext } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   Box,
@@ -20,7 +21,7 @@ import SettingsContext from '../context/SettingsContext';
 
 // Import quote components
 import JobInfo from '../components/quote/JobInfo';
-import FilamentUsage from '../components/quote/FilamentUsage';
+import FilamentUsage, { buildFilamentRow } from '../components/quote/FilamentUsage';
 import HardwareUsage from '../components/quote/HardwareUsage';
 import PrintSetup from '../components/quote/PrintSetup';
 import Labour from '../components/quote/Labour';
@@ -30,6 +31,7 @@ function QuoteBuilder() {
   const navigate = useNavigate();
   const { id } = useParams();
   const { settings } = useContext(SettingsContext);
+  const { t } = useTranslation('quoteBuilder');
   const taxRate = parseFloat(settings.tax_rate) || 0;
   
   // Check if we're editing an existing quote
@@ -38,7 +40,13 @@ function QuoteBuilder() {
   // Step state
   const [activeStep, setActiveStep] = useState(0);
   const [maxStepReached, setMaxStepReached] = useState(0);
-  const steps = ['Datos', 'Filamento', 'Hardware', 'Impresión', 'Mano de obra', 'Resumen'];
+  const steps = [
+    t('steps.info'),
+    t('steps.filamentPrinting'),
+    t('steps.hardware'),
+    t('steps.labour'),
+    t('steps.summary')
+  ];
   
   // Data states
   const [filaments, setFilaments] = useState([]);
@@ -91,7 +99,7 @@ function QuoteBuilder() {
         // Fetch active filaments
         const filamentsResponse = await fetch('/api/filaments/active');
         if (!filamentsResponse.ok) {
-          throw new Error('Failed to fetch filaments');
+          throw new Error(t('errors.fetchFilaments'));
         }
         const filamentsData = await filamentsResponse.json();
         setFilaments(filamentsData);
@@ -99,7 +107,7 @@ function QuoteBuilder() {
         // Fetch active hardware
         const hardwareResponse = await fetch('/api/hardware/active');
         if (!hardwareResponse.ok) {
-          throw new Error('Failed to fetch hardware');
+          throw new Error(t('errors.fetchHardware'));
         }
         const hardwareData = await hardwareResponse.json();
         setHardwareItems(hardwareData);
@@ -107,7 +115,7 @@ function QuoteBuilder() {
         // Fetch active printers
         const printersResponse = await fetch('/api/printers/active');
         if (!printersResponse.ok) {
-          throw new Error('Failed to fetch printers');
+          throw new Error(t('errors.fetchPrinters'));
         }
         const printersData = await printersResponse.json();
         setPrinters(printersData);
@@ -119,15 +127,7 @@ function QuoteBuilder() {
         if (!isEditMode) {
           // Initialize with first filament if available
           if (filamentsData.length > 0) {
-            const firstFilament = filamentsData[0];
-            setQuoteFilaments([{
-              id: Date.now(),
-              filament_id: firstFilament.id,
-              filament_name: firstFilament.name,
-              filament_price_per_gram: firstFilament.price_per_kg / 1000,
-              grams_used: 0,
-              total_cost: 0
-            }]);
+            setQuoteFilaments([buildFilamentRow(filamentsData[0])]);
           }
 
           // Initialize with first printer if available
@@ -158,7 +158,7 @@ function QuoteBuilder() {
         setLoading(true);
         const response = await fetch(`/api/quotes/${id}`);
         if (!response.ok) {
-          throw new Error('Failed to fetch quote');
+          throw new Error(t('errors.fetchQuote'));
         }
         const data = await response.json();
         
@@ -262,7 +262,7 @@ function QuoteBuilder() {
         setLoading(false);
       } catch (error) {
         console.error('Error loading quote:', error);
-        setError('Failed to load quote. Please try again.');
+        setError(t('errors.loadQuote'));
         setLoading(false);
       }
     };
@@ -339,20 +339,31 @@ function QuoteBuilder() {
     }
   };
 
+  const selectInputText = (event) => {
+    const target = event.target;
+    if (target.tagName !== 'INPUT' && target.tagName !== 'TEXTAREA') return;
+    if (target.type === 'color' || target.type === 'checkbox' || target.type === 'radio') return;
+    target.select();
+  };
+
   // Validate current step
   const validateStep = () => {
     switch (activeStep) {
       case 0: // Job Info
         return formData.customer_name && formData.date && formData.title;
-      case 1: // Filament
-        return isEditMode || (quoteFilaments.length > 0 && quoteFilaments.every(f => f.grams_used > 0));
+      case 1: // Filament and printing
+        return isEditMode
+          || (
+            quoteFilaments.length > 0
+            && quoteFilaments.every(f => f.grams_used > 0)
+            && printSetup.printer_id
+            && printSetup.print_time > 0
+          );
       case 2: // Hardware
         return true; // Hardware is optional
-      case 3: // Print Setup
-        return isEditMode || (printSetup.printer_id && printSetup.print_time > 0);
-      case 4: // Labour
+      case 3: // Labour
         return true; // Labour fields have defaults
-      case 5: // Summary
+      case 4: // Summary
         return true;
       default:
         return true;
@@ -443,7 +454,7 @@ function QuoteBuilder() {
       });
 
       if (!saveResponse.ok) {
-        throw new Error('Failed to save quote');
+        throw new Error(t('errors.saveQuote'));
       }
 
       const savedQuote = await saveResponse.json();
@@ -480,13 +491,21 @@ function QuoteBuilder() {
         );
       case 1:
         return (
-          <FilamentUsage 
-            filaments={filaments} 
-            quoteFilaments={quoteFilaments} 
-            setQuoteFilaments={setQuoteFilaments}
-            currencySymbol={settings.currency_symbol}
-            isEditMode={isEditMode}
-          />
+          <>
+            <FilamentUsage
+              filaments={filaments}
+              quoteFilaments={quoteFilaments}
+              setQuoteFilaments={setQuoteFilaments}
+              currencySymbol={settings.currency_symbol}
+              isEditMode={isEditMode}
+            />
+            <PrintSetup
+              printers={printers}
+              printSetup={printSetup}
+              setPrintSetup={setPrintSetup}
+              currencySymbol={settings.currency_symbol}
+            />
+          </>
         );
       case 2:
         return (
@@ -499,22 +518,13 @@ function QuoteBuilder() {
         );
       case 3:
         return (
-          <PrintSetup 
-            printers={printers} 
-            printSetup={printSetup} 
-            setPrintSetup={setPrintSetup}
-            currencySymbol={settings.currency_symbol}
-          />
-        );
-      case 4:
-        return (
           <Labour 
             labour={labour} 
             setLabour={setLabour}
             currencySymbol={settings.currency_symbol}
           />
         );
-      case 5:
+      case 4:
         return (
           <CostSummary
             quoteFilaments={quoteFilaments}
@@ -533,19 +543,19 @@ function QuoteBuilder() {
           />
         );
       default:
-        return 'Unknown step';
+        return t('page.unknownStep');
     }
   };
 
   return (
-    <Box>
+    <Box onFocus={selectInputText}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 2, flexWrap: 'wrap', mb: { xs: 2, md: 2.5 } }}>
         <Box>
           <Typography variant="h4" component="h1">
-            {isEditMode ? 'Editar cotización' : 'Nueva cotización'}
+            {isEditMode ? t('page.titleEdit') : t('page.titleNew')}
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            {steps[activeStep]} · Paso {activeStep + 1} de {steps.length}
+            {steps[activeStep]} · {t('page.stepProgress', { current: activeStep + 1, total: steps.length })}
           </Typography>
         </Box>
         {formData.quote_number && (
@@ -663,11 +673,11 @@ function QuoteBuilder() {
           startIcon={<BackIcon />}
           disabled={activeStep === 0}
         >
-          Atrás
+          {t('page.back')}
         </Button>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 2 } }}>
           <Typography variant="caption" color="text.secondary" sx={{ display: { xs: 'none', sm: 'block' } }}>
-            Paso {activeStep + 1} de {steps.length}
+            {t('page.stepCaption', { current: activeStep + 1, total: steps.length })}
           </Typography>
           {activeStep === steps.length - 1 ? (
             <Button
@@ -676,7 +686,7 @@ function QuoteBuilder() {
               startIcon={<SaveIcon />}
               disabled={saving || !validateStep()}
             >
-              {saving ? <CircularProgress size={22} color="inherit" /> : 'Guardar cotización'}
+              {saving ? <CircularProgress size={22} color="inherit" /> : t('page.save')}
             </Button>
           ) : (
             <Button
@@ -685,7 +695,7 @@ function QuoteBuilder() {
               endIcon={<NextIcon />}
               disabled={!validateStep()}
             >
-              Siguiente
+              {t('page.next')}
             </Button>
           )}
         </Box>

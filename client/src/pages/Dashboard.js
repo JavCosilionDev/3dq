@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   Box,
   Button,
@@ -52,6 +53,16 @@ function Dashboard() {
   const [currentFilterColumn, setCurrentFilterColumn] = useState(null);
   
   const { settings } = useContext(SettingsContext);
+  const { t } = useTranslation('dashboard');
+
+  // Map database column keys to translated table headers
+  const filterColumnLabels = {
+    quote_number: t('table.quoteNumber'),
+    title: t('table.title'),
+    customer_name: t('table.customer'),
+    date: t('table.date'),
+    total_cost: t('table.total')
+  };
 
   // Fetch quotes from API
   useEffect(() => {
@@ -59,7 +70,7 @@ function Dashboard() {
       try {
         const response = await fetch('/api/quotes');
         if (!response.ok) {
-          throw new Error('Failed to fetch quotes');
+          throw new Error(t('errors.fetchFailed'));
         }
         const data = await response.json();
         setQuotes(data);
@@ -82,7 +93,7 @@ function Dashboard() {
       });
       
       if (!response.ok) {
-        throw new Error('Failed to duplicate quote');
+        throw new Error(t('errors.duplicateFailed'));
       }
       
       const newQuote = await response.json();
@@ -117,7 +128,7 @@ function Dashboard() {
       });
       
       if (!response.ok) {
-        throw new Error('Failed to delete quote');
+        throw new Error(t('errors.deleteFailed'));
       }
       
       // Remove deleted quote from the list
@@ -133,7 +144,7 @@ function Dashboard() {
   if (loading) {
     return (
       <Box sx={{ p: 3 }}>
-        <Typography>Loading quotes...</Typography>
+        <Typography>{t('loading')}</Typography>
       </Box>
     );
   }
@@ -141,7 +152,7 @@ function Dashboard() {
   if (error) {
     return (
       <Box sx={{ p: 3 }}>
-        <Typography color="error">Error: {error}</Typography>
+        <Typography color="error">{t('error', { message: error })}</Typography>
       </Box>
     );
   }
@@ -224,7 +235,7 @@ function Dashboard() {
     <Box>
       <Box sx={{ mb: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <Typography variant="h4" component="h1">
-          Quotes
+          {t('title')}
         </Typography>
         <Box sx={{ display: 'flex', gap: 1 }}>
           <Button
@@ -233,7 +244,7 @@ function Dashboard() {
             variant="outlined"
             startIcon={<MergeIcon />}
           >
-            Unir cotizaciones
+            {t('actions.mergeQuotes')}
           </Button>
           <Button
             component={Link}
@@ -241,7 +252,7 @@ function Dashboard() {
             variant="contained"
             startIcon={<AddIcon />}
           >
-            New Quote
+            {t('actions.newQuote')}
           </Button>
         </Box>
       </Box>
@@ -250,7 +261,7 @@ function Dashboard() {
         <Card sx={{ mb: 4, backgroundColor: 'background.paper' }}>
           <CardContent>
             <Typography variant="h6" align="center" sx={{ py: 4 }}>
-              No quotes found. Create your first quote to get started.
+              {t('empty.message')}
             </Typography>
             <Box sx={{ display: 'flex', justifyContent: 'center' }}>
               <Button
@@ -259,7 +270,7 @@ function Dashboard() {
                 variant="contained"
                 startIcon={<AddIcon />}
               >
-                Create Quote
+                {t('actions.createQuote')}
               </Button>
             </Box>
           </CardContent>
@@ -272,7 +283,7 @@ function Dashboard() {
                 <TableCell>
                   <Box sx={{ display: 'flex', alignItems: 'center' }}>
                     <Box sx={{ cursor: 'pointer' }} onClick={() => requestSort('quote_number')}>
-                      Quote #
+                      {t('table.quoteNumber')}
                       {sortConfig.key === 'quote_number' && (
                         sortConfig.direction === 'asc' ? <ArrowUpIcon fontSize="small" /> : <ArrowDownIcon fontSize="small" />
                       )}
@@ -285,7 +296,7 @@ function Dashboard() {
                 <TableCell>
                   <Box sx={{ display: 'flex', alignItems: 'center' }}>
                     <Box sx={{ cursor: 'pointer' }} onClick={() => requestSort('title')}>
-                      Title
+                      {t('table.title')}
                       {sortConfig.key === 'title' && (
                         sortConfig.direction === 'asc' ? <ArrowUpIcon fontSize="small" /> : <ArrowDownIcon fontSize="small" />
                       )}
@@ -298,7 +309,7 @@ function Dashboard() {
                 <TableCell>
                   <Box sx={{ display: 'flex', alignItems: 'center' }}>
                     <Box sx={{ cursor: 'pointer' }} onClick={() => requestSort('customer_name')}>
-                      Customer
+                      {t('table.customer')}
                       {sortConfig.key === 'customer_name' && (
                         sortConfig.direction === 'asc' ? <ArrowUpIcon fontSize="small" /> : <ArrowDownIcon fontSize="small" />
                       )}
@@ -311,7 +322,7 @@ function Dashboard() {
                 <TableCell>
                   <Box sx={{ display: 'flex', alignItems: 'center' }}>
                     <Box sx={{ cursor: 'pointer' }} onClick={() => requestSort('date')}>
-                      Date
+                      {t('table.date')}
                       {sortConfig.key === 'date' && (
                         sortConfig.direction === 'asc' ? <ArrowUpIcon fontSize="small" /> : <ArrowDownIcon fontSize="small" />
                       )}
@@ -324,7 +335,7 @@ function Dashboard() {
                 <TableCell align="right">
                   <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}>
                     <Box sx={{ cursor: 'pointer' }} onClick={() => requestSort('total_cost')}>
-                      Total
+                      {t('table.total')}
                       {sortConfig.key === 'total_cost' && (
                         sortConfig.direction === 'asc' ? <ArrowUpIcon fontSize="small" /> : <ArrowDownIcon fontSize="small" />
                       )}
@@ -334,7 +345,7 @@ function Dashboard() {
                     </IconButton>
                   </Box>
                 </TableCell>
-                <TableCell align="center">Actions</TableCell>
+                <TableCell align="center">{t('table.actions')}</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -353,7 +364,7 @@ function Dashboard() {
                       to={`/quote/${quote.id}`}
                       color="primary"
                       size="small"
-                      title="View Quote"
+                      title={t('actions.view')}
                     >
                       <VisibilityIcon />
                     </IconButton>
@@ -362,7 +373,7 @@ function Dashboard() {
                       to={`/quote/edit/${quote.id}`}
                       color="primary"
                       size="small"
-                      title="Edit Quote"
+                      title={t('actions.edit')}
                     >
                       <EditIcon />
                     </IconButton>
@@ -370,7 +381,7 @@ function Dashboard() {
                       color="primary"
                       size="small"
                       onClick={() => handleDuplicateQuote(quote.id)}
-                      title="Duplicate Quote"
+                      title={t('actions.duplicate')}
                     >
                       <FileCopyIcon />
                     </IconButton>
@@ -378,7 +389,7 @@ function Dashboard() {
                       color="error"
                       size="small"
                       onClick={() => openDeleteDialog(quote)}
-                      title="Delete Quote"
+                      title={t('actions.delete')}
                     >
                       <DeleteIcon />
                     </IconButton>
@@ -397,16 +408,16 @@ function Dashboard() {
         aria-labelledby="alert-dialog-title"
         aria-describedby="alert-dialog-description"
       >
-        <DialogTitle id="alert-dialog-title">Delete Quote</DialogTitle>
+        <DialogTitle id="alert-dialog-title">{t('deleteDialog.title')}</DialogTitle>
         <DialogContent>
           <DialogContentText id="alert-dialog-description">
-            Are you sure you want to delete this quote? This action cannot be undone.
+            {t('deleteDialog.message')}
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={closeDeleteDialog}>Cancel</Button>
+          <Button onClick={closeDeleteDialog}>{t('actions.cancel')}</Button>
           <Button onClick={handleDeleteQuote} color="error" autoFocus>
-            Delete
+            {t('deleteDialog.confirm')}
           </Button>
         </DialogActions>
       </Dialog>
@@ -423,7 +434,7 @@ function Dashboard() {
       >
         <Box sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1, minWidth: 200 }}>
           <TextField
-            label={`Filter by ${currentFilterColumn}`}
+            label={t('filter.label', { column: filterColumnLabels[currentFilterColumn] || currentFilterColumn })}
             value={filterConfig[currentFilterColumn] || ''}
             onChange={handleFilterChange}
             variant="outlined"
@@ -432,10 +443,10 @@ function Dashboard() {
           />
           <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
             <Button size="small" onClick={handleFilterClear} color="error">
-              Clear
+              {t('filter.clear')}
             </Button>
             <Button size="small" onClick={handleFilterClose} variant="contained">
-              Apply
+              {t('filter.apply')}
             </Button>
           </Box>
         </Box>

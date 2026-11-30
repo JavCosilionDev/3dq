@@ -1,0 +1,31 @@
+{
+  "title": "Unir cotizaciones",
+  "back": "Volver",
+  "errors": {
+    "load": "No se pudieron cargar las cotizaciones",
+    "merge": "No se pudieron unir las cotizaciones"
+  },
+  "selection": {
+    "title": "Selecciona dos o más cotizaciones",
+    "folio": "Folio",
+    "model": "Modelo",
+    "customer": "Cliente",
+    "total": "Total"
+  },
+  "document": {
+    "title": "Datos del documento combinado",
+    "titleLabel": "Título",
+    "titleHelper": "Si se deja vacío, se unen los modelos seleccionados",
+    "customer": "Cliente",
+    "issueDate": "Fecha de emisión",
+    "targetTotal": "Total objetivo",
+    "targetTotalHelper": "Vacío = suma de las cotizaciones",
+    "shipping": "Envío",
+    "deliveryNote": "Nota de entrega"
+  },
+  "actions": {
+    "merging": "Uniendo...",
+    "merge_one": "Unir {{count}} cotización",
+    "merge_other": "Unir {{count}} cotizaciones"
+  }
+}

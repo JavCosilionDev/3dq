@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useContext } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Box,
   Button,
@@ -14,17 +15,23 @@ import {
   CircularProgress,
   Switch,
   FormControlLabel,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
   Divider,
   Link,
   Stack
 } from '@mui/material';
 import {
-  GitHub as GitHubIcon
+  GitHub as GitHubIcon,
+  Check as CheckIcon
 } from '@mui/icons-material';
 import SettingsContext from '../context/SettingsContext';
 
 function SettingsPage() {
   const { settings, setSettings } = useContext(SettingsContext);
+  const { t, i18n } = useTranslation('settings');
   const [formData, setFormData] = useState({
     electricity_cost_per_kwh: '',
     labour_rate_per_hour: '',
@@ -36,6 +43,8 @@ function SettingsPage() {
     spoolman_sync_enabled: 'false',
     spoolman_url: 'http://localhost:7912',
     tax_rate: '0',
+    ui_language: 'en',
+    pdf_language: 'es',
     pdf_brand_name: 'Impremática',
     pdf_brand_url: 'imprematica.com',
     pdf_logo_path: 'assets/images/imprematica-logo.png',
@@ -48,7 +57,6 @@ function SettingsPage() {
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(false);
 
-  // Load settings from context
   useEffect(() => {
     if (settings) {
       setFormData({
@@ -57,11 +65,13 @@ function SettingsPage() {
         default_markup_percent: settings.default_markup_percent || '',
         currency_symbol: settings.currency_symbol || '',
         quote_prefix: settings.quote_prefix || '',
-        accent_color: settings.accent_color || '#E53935',
+        accent_color: settings.accent_color || '#0060FA',
         company_name: settings.company_name || 'Impremática',
         spoolman_sync_enabled: settings.spoolman_sync_enabled || 'false',
         spoolman_url: settings.spoolman_url || 'http://localhost:7912',
         tax_rate: settings.tax_rate || '0',
+        ui_language: settings.ui_language || 'en',
+        pdf_language: settings.pdf_language || 'es',
         pdf_brand_name: settings.pdf_brand_name || 'Impremática',
         pdf_brand_url: settings.pdf_brand_url || 'imprematica.com',
         pdf_logo_path: settings.pdf_logo_path || 'assets/images/imprematica-logo.png',
@@ -73,85 +83,45 @@ function SettingsPage() {
     }
   }, [settings]);
 
-  // Handle form input change
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData({ ...formData, [name]: value });
   };
 
-  // Handle switch change
   const handleSwitchChange = (e) => {
     const { name, checked } = e.target;
     setFormData({ ...formData, [name]: checked.toString() });
   };
-  
-  // Test Spoolman connection
+
   const [testingConnection, setTestingConnection] = useState(false);
   const [connectionStatus, setConnectionStatus] = useState(null);
-  
+
   const testSpoolmanConnection = async () => {
     setTestingConnection(true);
     setConnectionStatus(null);
-    
+
     try {
       const response = await fetch('/api/spoolman/test-connection', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ url: formData.spoolman_url }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: formData.spoolman_url })
       });
-      
+
       const data = await response.json();
-      
+
       if (response.ok) {
         setConnectionStatus({ success: true, message: data.message });
       } else {
-        setConnectionStatus({ success: false, message: data.error || 'Failed to connect to Spoolman' });
+        setConnectionStatus({ success: false, message: data.error || t('spoolmanConnectError') });
       }
-    } catch (error) {
-      console.error('Error testing Spoolman connection:', error);
-      setConnectionStatus({ success: false, message: error.message });
+    } catch (requestError) {
+      console.error('Error testing Spoolman connection:', requestError);
+      setConnectionStatus({ success: false, message: requestError.message });
     } finally {
       setTestingConnection(false);
     }
   };
-  
-  // Sync spools from Spoolman
-  const [syncing, setSyncing] = useState(false);
-  const [syncStatus, setSyncStatus] = useState(null);
-  
-  const syncSpoolmanSpools = async () => {
-    setSyncing(true);
-    setSyncStatus(null);
-    
-    try {
-      const response = await fetch('/api/spoolman/sync', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        }
-      });
-      
-      const data = await response.json();
-      
-      if (response.ok) {
-        setSyncStatus({ 
-          success: true, 
-          message: `${data.message}. Added: ${data.added}, Updated: ${data.updated}` 
-        });
-      } else {
-        setSyncStatus({ success: false, message: data.error || 'Failed to sync spools from Spoolman' });
-      }
-    } catch (error) {
-      console.error('Error syncing spools from Spoolman:', error);
-      setSyncStatus({ success: false, message: error.message });
-    } finally {
-      setSyncing(false);
-    }
-  };
 
-  // Handle form submission
   const handleSubmit = async (e) => {
     if (e) e.preventDefault();
     setSaving(true);
@@ -160,30 +130,30 @@ function SettingsPage() {
     try {
       const response = await fetch('/api/settings', {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(formData),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData)
       });
-      
+
       if (!response.ok) {
-        throw new Error('Failed to update settings');
+        throw new Error('settings-update-failed');
       }
-      
+
       const data = await response.json();
-      
-      // Update settings in context
       setSettings(data);
+
+      if (data.ui_language && data.ui_language !== i18n.language) {
+        await i18n.changeLanguage(data.ui_language);
+      }
+
       setSuccess(true);
-    } catch (error) {
-      console.error('Error saving settings:', error);
-      setError(error.message);
+    } catch (saveError) {
+      console.error('Error saving settings:', saveError);
+      setError(t('saveError'));
     } finally {
       setSaving(false);
     }
   };
 
-  // Close success alert
   const handleCloseSuccess = () => {
     setSuccess(false);
   };
@@ -200,117 +170,155 @@ function SettingsPage() {
     <Box>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 4 }}>
         <Typography variant="h4" component="h1">
-          Settings
+          {t('title')}
         </Typography>
         <Button
           variant="contained"
           color="primary"
           onClick={handleSubmit}
           disabled={saving}
+          startIcon={saving ? <CircularProgress size={18} color="inherit" /> : <CheckIcon />}
         >
-          {saving ? <CircularProgress size={24} /> : 'Save Settings'}
+          {saving ? t('saving') : t('apply')}
         </Button>
       </Box>
 
       <Card sx={{ mb: 4, backgroundColor: 'background.paper' }}>
-        <CardHeader title="General Settings" />
+        <CardHeader title={t('languageSection')} />
+        <CardContent>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            {t('languageHint')}
+          </Typography>
+          <Grid container spacing={3}>
+            <Grid item xs={12} sm={6}>
+              <FormControl fullWidth>
+                <InputLabel id="ui-language-label">{t('interfaceLanguage')}</InputLabel>
+                <Select
+                  labelId="ui-language-label"
+                  name="ui_language"
+                  value={formData.ui_language}
+                  onChange={handleInputChange}
+                  label={t('interfaceLanguage')}
+                >
+                  <MenuItem value="en">{t('english')}</MenuItem>
+                  <MenuItem value="es">{t('spanish')}</MenuItem>
+                </Select>
+              </FormControl>
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+                {t('interfaceHint')}
+              </Typography>
+            </Grid>
+            <Grid item xs={12} sm={6}>
+              <FormControl fullWidth>
+                <InputLabel id="pdf-language-label">{t('pdfLanguage')}</InputLabel>
+                <Select
+                  labelId="pdf-language-label"
+                  name="pdf_language"
+                  value={formData.pdf_language}
+                  onChange={handleInputChange}
+                  label={t('pdfLanguage')}
+                >
+                  <MenuItem value="es">{t('spanish')}</MenuItem>
+                  <MenuItem value="en">{t('english')}</MenuItem>
+                </Select>
+              </FormControl>
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+                {t('pdfHint')}
+              </Typography>
+            </Grid>
+          </Grid>
+        </CardContent>
+      </Card>
+
+      <Card sx={{ mb: 4, backgroundColor: 'background.paper' }}>
+        <CardHeader title={t('generalSection')} />
         <CardContent>
           <Box>
             <Grid container spacing={3}>
               <Grid item xs={12} sm={6}>
                 <TextField
                   name="electricity_cost_per_kwh"
-                  label="Electricity Cost per kWh"
+                  label={t('electricityCost')}
                   type="number"
                   value={formData.electricity_cost_per_kwh}
                   onChange={handleInputChange}
                   fullWidth
                   required
-                  InputProps={{
-                    startAdornment: formData.currency_symbol ? (
-                      <InputAdornment position="start">{formData.currency_symbol}</InputAdornment>
-                    ) : null,
-                  }}
-                  helperText="Cost per kilowatt-hour of electricity"
+                  helperText={t('electricityHint')}
                 />
               </Grid>
               <Grid item xs={12} sm={6}>
                 <TextField
                   name="labour_rate_per_hour"
-                  label="Labour Rate per Hour"
+                  label={t('labourRate')}
                   type="number"
                   value={formData.labour_rate_per_hour}
                   onChange={handleInputChange}
                   fullWidth
                   required
-                  InputProps={{
-                    startAdornment: formData.currency_symbol ? (
-                      <InputAdornment position="start">{formData.currency_symbol}</InputAdornment>
-                    ) : null
-                  }}
-                  helperText="Hourly rate used to calculate labour costs"
+                  helperText={t('labourHint')}
                 />
               </Grid>
               <Grid item xs={12} sm={6}>
                 <TextField
                   name="default_markup_percent"
-                  label="Default Markup Percentage"
+                  label={t('defaultMarkup')}
                   type="number"
                   value={formData.default_markup_percent}
                   onChange={handleInputChange}
                   fullWidth
                   required
                   InputProps={{
-                    endAdornment: <InputAdornment position="end">%</InputAdornment>,
+                    endAdornment: <InputAdornment position="end">%</InputAdornment>
                   }}
-                  helperText="Default markup percentage applied to quotes"
+                  helperText={t('markupHint')}
                 />
               </Grid>
               <Grid item xs={12} sm={6}>
                 <TextField
                   name="tax_rate"
-                  label="Tax Rate"
+                  label={t('taxRate')}
                   type="number"
                   value={formData.tax_rate}
                   onChange={handleInputChange}
                   fullWidth
                   InputProps={{
-                    endAdornment: <InputAdornment position="end">%</InputAdornment>,
+                    endAdornment: <InputAdornment position="end">%</InputAdornment>
                   }}
-                  helperText="Tax rate applied to quotes and invoices (0 = no tax)"
+                  helperText={t('taxHint')}
                 />
               </Grid>
               <Grid item xs={12} sm={6}>
                 <TextField
                   name="currency_symbol"
-                  label="Currency Symbol"
+                  label={t('currencySymbol')}
                   value={formData.currency_symbol}
                   onChange={handleInputChange}
                   fullWidth
                   required
-                  helperText="Symbol used for all monetary values (e.g., £, $, €)"
+                  helperText={t('currencyHint')}
                 />
               </Grid>
               <Grid item xs={12} sm={6}>
                 <TextField
                   name="company_name"
-                  label="Company Name"
+                  label={t('companyName')}
                   value={formData.company_name}
                   onChange={handleInputChange}
                   fullWidth
                   required
-                  helperText="Your company name (appears on invoices)"
+                  helperText={t('companyHint')}
                 />
               </Grid>
               <Grid item xs={12} sm={6}>
                 <TextField
                   name="quote_prefix"
-                  label="Quote Prefix"
+                  label={t('quotePrefix')}
                   value={formData.quote_prefix}
                   onChange={handleInputChange}
                   fullWidth
                   required
-                  helperText="Prefix used for quote numbers (e.g., 3DQ0001)"
+                  helperText={t('quotePrefixHint')}
                 />
               </Grid>
               <Grid item xs={12} sm={6}>
@@ -318,35 +326,25 @@ function SettingsPage() {
                   <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
                     <TextField
                       name="accent_color"
-                      label="Accent Color"
+                      label={t('accentColor')}
                       type="color"
                       value={formData.accent_color}
                       onChange={handleInputChange}
                       fullWidth
                       required
-                      sx={{
-                        '& input': {
-                          height: 40,
-                          cursor: 'pointer'
-                        }
-                      }}
+                      sx={{ '& input': { height: 40, cursor: 'pointer' } }}
                     />
                     <Button
                       variant="outlined"
                       size="small"
-                      onClick={() => {
-                        setFormData({
-                          ...formData,
-                          accent_color: '#0060FA'
-                        });
-                      }}
+                      onClick={() => setFormData({ ...formData, accent_color: '#0060FA' })}
                       sx={{ mt: 1 }}
                     >
-                      Reset
+                      {t('reset')}
                     </Button>
                   </Box>
                   <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5 }}>
-                    App accent color (requires page refresh to fully apply)
+                    {t('accentHint')}
                   </Typography>
                 </Box>
               </Grid>
@@ -356,68 +354,68 @@ function SettingsPage() {
       </Card>
 
       <Card sx={{ mb: 4, backgroundColor: 'background.paper' }}>
-        <CardHeader title="Documento PDF" />
+        <CardHeader title={t('pdfSection')} />
         <CardContent>
           <Grid container spacing={3}>
             <Grid item xs={12} sm={6}>
               <TextField
                 name="pdf_brand_name"
-                label="Marca del PDF"
+                label={t('pdfBrand')}
                 value={formData.pdf_brand_name}
                 onChange={handleInputChange}
                 fullWidth
                 required
-                helperText="Nombre visible en el documento"
+                helperText={t('pdfBrandHint')}
               />
             </Grid>
             <Grid item xs={12} sm={6}>
               <TextField
                 name="pdf_brand_url"
-                label="Sitio web"
+                label={t('pdfUrl')}
                 value={formData.pdf_brand_url}
                 onChange={handleInputChange}
                 fullWidth
-                helperText="Texto alineado a la derecha en el encabezado"
+                helperText={t('pdfUrlHint')}
               />
             </Grid>
             <Grid item xs={12} sm={6}>
               <TextField
                 name="pdf_logo_path"
-                label="Ruta del logo"
+                label={t('pdfLogo')}
                 value={formData.pdf_logo_path}
                 onChange={handleInputChange}
                 fullWidth
-                helperText="Ruta relativa al proyecto"
+                helperText={t('pdfLogoHint')}
               />
             </Grid>
             <Grid item xs={12} sm={6}>
               <TextField
                 name="pdf_template_version"
-                label="Versión de plantilla"
+                label={t('pdfTemplate')}
                 value={formData.pdf_template_version}
                 onChange={handleInputChange}
                 fullWidth
-                helperText="Se guarda en la auditoría de cada PDF"
+                helperText={t('pdfTemplateHint')}
               />
             </Grid>
             <Grid item xs={12} sm={6}>
               <TextField
                 name="pdf_currency_code"
-                label="Código de moneda"
+                label={t('pdfCurrency')}
                 value={formData.pdf_currency_code}
                 onChange={handleInputChange}
                 fullWidth
-                helperText="Ejemplo: MXN"
+                helperText={t('pdfCurrencyHint')}
               />
             </Grid>
             <Grid item xs={12} sm={6}>
               <TextField
                 name="pdf_shipping_note"
-                label="Nota de entrega"
+                label={t('shippingNote')}
                 value={formData.pdf_shipping_note}
                 onChange={handleInputChange}
                 fullWidth
-                helperText="Se muestra cuando la cotización tiene envío"
+                helperText={t('shippingHint')}
               />
             </Grid>
           </Grid>
@@ -425,7 +423,7 @@ function SettingsPage() {
       </Card>
 
       <Card sx={{ mb: 4, backgroundColor: 'background.paper' }}>
-        <CardHeader title="Spoolman Integration" />
+        <CardHeader title={t('spoolmanSection')} />
         <CardContent>
           <Box>
             <Grid container spacing={3}>
@@ -439,42 +437,32 @@ function SettingsPage() {
                       color="primary"
                     />
                   }
-                  label="Sync Filament With Spoolman Spools"
+                  label={t('spoolmanSync')}
                 />
               </Grid>
-              
-              <Grid item xs={12} container spacing={2} alignItems="center">
-                <Grid item xs={12} sm={8}>
-                  <TextField
-                    name="spoolman_url"
-                    label="Spoolman URL"
-                    value={formData.spoolman_url}
-                    onChange={handleInputChange}
-                    fullWidth
-                    required={formData.spoolman_sync_enabled === 'true'}
-                    helperText="URL to your Spoolman instance (e.g., http://localhost:7912)"
-                    disabled={formData.spoolman_sync_enabled !== 'true'}
-                  />
-                </Grid>
-                <Grid item xs={12} sm={4}>
-                  {/* Save button moved to the top of the page */}
-                </Grid>
+              <Grid item xs={12} sm={8}>
+                <TextField
+                  name="spoolman_url"
+                  label={t('spoolmanUrl')}
+                  value={formData.spoolman_url}
+                  onChange={handleInputChange}
+                  fullWidth
+                  helperText={t('spoolmanUrlHint')}
+                />
               </Grid>
-              
               <Grid item xs={12}>
                 <Button
                   variant="outlined"
-                  color="primary"
                   onClick={testSpoolmanConnection}
-                  disabled={testingConnection || !formData.spoolman_url || formData.spoolman_sync_enabled !== 'true'}
+                  disabled={testingConnection}
                   sx={{ mt: 1 }}
                 >
-                  {testingConnection ? <CircularProgress size={24} /> : 'Test Connection'}
+                  {testingConnection ? <CircularProgress size={24} /> : t('testConnection')}
                 </Button>
-                
+
                 {connectionStatus && (
-                  <Alert 
-                    severity={connectionStatus.success ? "success" : "error"}
+                  <Alert
+                    severity={connectionStatus.success ? 'success' : 'error'}
                     sx={{ mt: 1 }}
                   >
                     {connectionStatus.message}
@@ -497,10 +485,10 @@ function SettingsPage() {
         >
           <Box sx={{ maxWidth: 760 }}>
             <Typography variant="subtitle1" fontWeight="bold">
-              QMaticFDM
+              {t('footer.project')}
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              QMaticFDM es un fork de{' '}
+              {t('footer.forkPrefix')}{' '}
               <Link
                 href="https://github.com/Migz93/3dq"
                 target="_blank"
@@ -509,11 +497,10 @@ function SettingsPage() {
               >
                 3DQ
               </Link>
-              , mantenido por Impremática con modificaciones y personalizaciones propias.
+              {t('footer.forkSuffix')}
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-              Proyecto open source bajo licencia MIT. Si eres desarrollador y quieres contribuir,
-              puedes enviar mejoras, reportar errores o proponer documentación en el repositorio
+              {t('footer.contribution')}
             </Typography>
           </Box>
 
@@ -526,25 +513,25 @@ function SettingsPage() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              Repositorio QMaticFDM
+              {t('footer.repository')}
             </Button>
           </Stack>
         </Stack>
 
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2 }}>
-          QMaticFDM · basado en 3DQ de Migz93 · Licencia MIT
+          {t('footer.licenseLine')}
         </Typography>
       </Box>
 
       <Snackbar open={success} autoHideDuration={6000} onClose={handleCloseSuccess}>
         <Alert onClose={handleCloseSuccess} severity="success" sx={{ width: '100%' }}>
-          Settings saved successfully!
+          {t('settingsSaved')}
         </Alert>
       </Snackbar>
 
       {error && (
         <Alert severity="error" sx={{ mt: 2 }}>
-          Error: {error}
+          {error}
         </Alert>
       )}
     </Box>

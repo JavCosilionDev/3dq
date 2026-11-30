@@ -1,0 +1,29 @@
+{
+  "home": "Inicio",
+  "quickCost": "Costo rápido",
+  "quotes": "Cotizaciones",
+  "sales": "Ventas",
+  "analytics": "Análisis",
+  "filaments": "Filamentos",
+  "printers": "Impresoras",
+  "hardware": "Hardware",
+  "settings": "Configuración",
+  "toggleSidebar": "Mostrar u ocultar menú",
+  "titles": {
+    "home": "Inicio",
+    "quickCost": "Costo rápido",
+    "quotes": "Cotizaciones",
+    "mergeQuotes": "Unir cotizaciones",
+    "sales": "Ventas",
+    "analytics": "Análisis",
+    "filaments": "Filamentos",
+    "printers": "Impresoras",
+    "hardware": "Hardware",
+    "settings": "Configuración",
+    "newQuote": "Nueva cotización",
+    "editQuote": "Editar cotización",
+    "quote": "Cotización",
+    "document": "Documento PDF",
+    "fallback": "QMaticFDM"
+  }
+}

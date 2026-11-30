@@ -1,4 +1,5 @@
 import React, { useContext, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import {
   Alert,
@@ -30,8 +31,18 @@ function money(value, symbol) {
 }
 
 function SalesPage() {
+  const { t } = useTranslation('sales');
   const { settings } = useContext(SettingsContext);
   const currency = settings.currency_symbol || '$';
+  const paymentLabel = (value) => {
+    const keys = {
+      Transferencia: 'transfer',
+      Efectivo: 'cash',
+      Tarjeta: 'card',
+      Otro: 'other'
+    };
+    return keys[value] ? t(`payments.${keys[value]}`) : (value || t('table.unspecified'));
+  };
   const [data, setData] = useState({ sales: [], total: 0, iva: 0, subtotal: 0, count: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -43,7 +54,7 @@ function SalesPage() {
         const result = await response.json();
 
         if (!response.ok) {
-          throw new Error(result.error || 'No se pudieron cargar las ventas');
+          throw new Error(result.error || t('loadError'));
         }
 
         setData(result);
@@ -73,45 +84,45 @@ function SalesPage() {
     <Box>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3, gap: 2, flexWrap: 'wrap' }}>
         <Box>
-          <Typography variant="h4">Ventas</Typography>
+          <Typography variant="h4">{t('title')}</Typography>
           <Typography variant="body2" color="text.secondary">
-            Una cotización puede tener varias ventas. El IVA se guarda por separado para contabilidad.
+            {t('subtitle')}
           </Typography>
         </Box>
         <Button variant="outlined" component={Link} to="/analytics" startIcon={<AnalyticsIcon />}>
-          Ver análisis
+          {t('actions.viewAnalytics')}
         </Button>
       </Box>
 
       <Grid container spacing={3} sx={{ mb: 3 }}>
         <Grid item xs={12} sm={6} md={3}>
           <Paper sx={{ p: 2.5 }}>
-            <Typography variant="body2" color="text.secondary">Total vendido</Typography>
+            <Typography variant="body2" color="text.secondary">{t('kpi.total.label')}</Typography>
             <Typography variant="h5" fontWeight="bold">{money(data.total, currency)}</Typography>
-            <Typography variant="caption" color="text.secondary">{data.count} ventas</Typography>
+            <Typography variant="caption" color="text.secondary">{t('kpi.total.hint', { count: data.count })}</Typography>
           </Paper>
         </Grid>
         <Grid item xs={12} sm={6} md={3}>
           <Paper sx={{ p: 2.5 }}>
-            <Typography variant="body2" color="text.secondary">Subtotal</Typography>
+            <Typography variant="body2" color="text.secondary">{t('kpi.subtotal.label')}</Typography>
             <Typography variant="h5" fontWeight="bold">{money(data.subtotal, currency)}</Typography>
-            <Typography variant="caption" color="text.secondary">Sin IVA</Typography>
+            <Typography variant="caption" color="text.secondary">{t('kpi.subtotal.hint')}</Typography>
           </Paper>
         </Grid>
         <Grid item xs={12} sm={6} md={3}>
           <Paper sx={{ p: 2.5 }}>
-            <Typography variant="body2" color="text.secondary">IVA</Typography>
+            <Typography variant="body2" color="text.secondary">{t('kpi.iva.label')}</Typography>
             <Typography variant="h5" fontWeight="bold">{money(data.iva, currency)}</Typography>
-            <Typography variant="caption" color="text.secondary">Para contabilidad</Typography>
+            <Typography variant="caption" color="text.secondary">{t('kpi.iva.hint')}</Typography>
           </Paper>
         </Grid>
         <Grid item xs={12} sm={6} md={3}>
           <Paper sx={{ p: 2.5 }}>
-            <Typography variant="body2" color="text.secondary">Ticket promedio</Typography>
+            <Typography variant="body2" color="text.secondary">{t('kpi.averageTicket.label')}</Typography>
             <Typography variant="h5" fontWeight="bold">
               {money(data.count > 0 ? data.total / data.count : 0, currency)}
             </Typography>
-            <Typography variant="caption" color="text.secondary">Por venta</Typography>
+            <Typography variant="caption" color="text.secondary">{t('kpi.averageTicket.hint')}</Typography>
           </Paper>
         </Grid>
       </Grid>
@@ -120,21 +131,21 @@ function SalesPage() {
         <Table>
           <TableHead>
             <TableRow>
-              <TableCell>Fecha</TableCell>
-              <TableCell>Folio</TableCell>
-              <TableCell>Cliente</TableCell>
-              <TableCell>Modelo</TableCell>
-              <TableCell>Pago</TableCell>
-              <TableCell>Referencia bancaria</TableCell>
-              <TableCell align="right">Subtotal</TableCell>
-              <TableCell align="right">IVA</TableCell>
-              <TableCell align="right">Total</TableCell>
+              <TableCell>{t('table.columns.date')}</TableCell>
+              <TableCell>{t('table.columns.folio')}</TableCell>
+              <TableCell>{t('table.columns.customer')}</TableCell>
+              <TableCell>{t('table.columns.model')}</TableCell>
+              <TableCell>{t('table.columns.payment')}</TableCell>
+              <TableCell>{t('table.columns.bankReference')}</TableCell>
+              <TableCell align="right">{t('table.columns.subtotal')}</TableCell>
+              <TableCell align="right">{t('table.columns.iva')}</TableCell>
+              <TableCell align="right">{t('table.columns.total')}</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
             {data.sales.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={9} align="center">No hay ventas registradas</TableCell>
+                <TableCell colSpan={9} align="center">{t('table.empty')}</TableCell>
               </TableRow>
             ) : data.sales.map((sale) => (
               <TableRow key={sale.id} hover>
@@ -145,7 +156,7 @@ function SalesPage() {
                 <TableCell>{sale.customer_name}</TableCell>
                 <TableCell>{sale.title}</TableCell>
                 <TableCell>
-                  <Chip size="small" label={sale.payment_method || 'Sin especificar'} />
+                  <Chip size="small" label={paymentLabel(sale.payment_method)} />
                 </TableCell>
                 <TableCell>{sale.bank_reference || '-'}</TableCell>
                 <TableCell align="right">{money(sale.subtotal, currency)}</TableCell>

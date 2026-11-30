@@ -1,0 +1,60 @@
+{
+  "title": "Hardware Management",
+  "loading": "Loading hardware...",
+  "error": "Error: {{message}}",
+  "tabs": {
+    "active": "Active",
+    "archived": "Archived"
+  },
+  "empty": {
+    "active": "No active hardware items found. Add hardware to get started.",
+    "archived": "No archived hardware items found."
+  },
+  "actions": {
+    "add": "Add Hardware",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "clear": "Clear",
+    "apply": "Apply"
+  },
+  "table": {
+    "name": "Name",
+    "unitPrice": "Unit Price",
+    "link": "Link",
+    "actions": "Actions",
+    "noLink": "No link"
+  },
+  "tooltips": {
+    "openLink": "Open Link",
+    "edit": "Edit Hardware",
+    "archive": "Archive Hardware",
+    "unarchive": "Unarchive Hardware",
+    "delete": "Delete Hardware"
+  },
+  "dialog": {
+    "addTitle": "Add New Hardware",
+    "editTitle": "Edit Hardware"
+  },
+  "form": {
+    "name": "Name",
+    "unitPrice": "Unit Price",
+    "linkOptional": "Link (optional)",
+    "namePlaceholder": "e.g., M3 Hex Bolt, LED Strip",
+    "linkPlaceholder": "e.g., https://amazon.com/..."
+  },
+  "deleteDialog": {
+    "title": "Delete Hardware",
+    "message": "Are you sure you want to delete the hardware \"{{name}}\"? This action cannot be undone."
+  },
+  "filter": {
+    "by": "Filter by {{column}}"
+  },
+  "errors": {
+    "fetch": "Failed to fetch hardware",
+    "create": "Failed to create hardware item",
+    "update": "Failed to update hardware item",
+    "delete": "Failed to delete hardware item",
+    "toggleStatus": "Failed to update hardware status"
+  }
+}

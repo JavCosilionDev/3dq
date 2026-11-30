@@ -1,0 +1,95 @@
+{
+  "title": "Analytics",
+  "subtitle": "Sales, filament, purge and quote conversion.",
+  "loadError": "Could not load analytics",
+  "actions": {
+    "viewSales": "View sales"
+  },
+  "kpi": {
+    "revenue": {
+      "label": "Revenue",
+      "hint_one": "{{count}} sale",
+      "hint_other": "{{count}} sales"
+    },
+    "iva": {
+      "label": "Accumulated VAT",
+      "hint": "Net {{value}}"
+    },
+    "averageTicket": {
+      "label": "Average ticket",
+      "hint_one": "{{count}} quote sold",
+      "hint_other": "{{count}} quotes sold"
+    },
+    "conversion": {
+      "label": "Conversion",
+      "hint": "{{sold}} of {{total}} quotes"
+    }
+  },
+  "charts": {
+    "weekly": {
+      "title": "Sales per week",
+      "subtitle": "Last 12 weeks",
+      "series": "Sales"
+    },
+    "payments": {
+      "title": "Payment methods",
+      "subtitle": "Share by amount"
+    },
+    "monthly": {
+      "title": "Revenue per month",
+      "subtitle": "Last 12 months",
+      "series": "Revenue"
+    },
+    "materials": {
+      "title": "Filament by material",
+      "subtitle": "Grams consumed in sales"
+    },
+    "purge": {
+      "title": "Purge by color",
+      "subtitle": "Grams wasted by color and material",
+      "series": "Purge",
+      "empty": "Log purge on filaments to see this chart."
+    },
+    "colors": {
+      "title": "Colors used",
+      "subtitle": "Grams by material and color",
+      "empty": "No data",
+      "columns": {
+        "color": "Color",
+        "material": "Material",
+        "used": "Used",
+        "purge": "Purge"
+      }
+    }
+  },
+  "metrics": {
+    "filament": {
+      "label": "Filament consumed",
+      "hint": "In sold quotes"
+    },
+    "purge": {
+      "label": "Purge generated",
+      "hint": "{{value}}% of filament"
+    },
+    "printTime": {
+      "label": "Print time",
+      "hint": "Sum of sold configurations"
+    }
+  },
+  "topModels": {
+    "title": "Best-selling models",
+    "empty": "No sales recorded",
+    "columns": {
+      "model": "Model",
+      "folio": "Quote no.",
+      "sales": "Sales",
+      "revenue": "Revenue"
+    }
+  },
+  "printers": {
+    "title": "Printers",
+    "empty": "No print data.",
+    "jobs_one": "{{count}} job · {{hours}} h",
+    "jobs_other": "{{count}} jobs · {{hours}} h"
+  }
+}

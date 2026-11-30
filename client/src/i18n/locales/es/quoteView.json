@@ -1,0 +1,127 @@
+{
+  "status": {
+    "quoted": "Cotizada",
+    "sold_one": "Vendido: {{count}}",
+    "sold_other": "Vendidos: {{count}}",
+    "cancelled": "Cancelada"
+  },
+  "errors": {
+    "notFound": "Cotización no encontrada",
+    "load": "No se pudo cargar la cotización",
+    "duplicate": "No se pudo duplicar la cotización",
+    "delete": "No se pudo eliminar la cotización",
+    "pdf": "No se pudo generar el PDF",
+    "png": "No se pudo generar la imagen",
+    "sale": "No se pudo registrar la venta",
+    "deleteSale": "No se pudo eliminar la venta"
+  },
+  "actions": {
+    "backToQuotes": "Volver a cotizaciones",
+    "editQuote": "Editar cotización",
+    "editDocument": "Editar documento",
+    "pdfDocument": "Documento PDF",
+    "viewPdf": "Ver PDF",
+    "downloadPdf": "Descargar PDF",
+    "downloadPng": "Descargar PNG",
+    "generating": "Generando...",
+    "registerSale": "Registrar venta",
+    "moreActions": "Más acciones",
+    "duplicateQuote": "Duplicar cotización",
+    "duplicating": "Duplicando...",
+    "deleteQuote": "Eliminar cotización",
+    "manage": "Gestionar",
+    "saveSale": "Guardar venta",
+    "saving": "Guardando...",
+    "delete": "Eliminar",
+    "cancel": "Cancelar"
+  },
+  "summary": {
+    "totalQuoted": "Total cotizado",
+    "sold": "Vendido",
+    "salesCount_one": "{{count}} venta",
+    "salesCount_other": "{{count}} ventas",
+    "salesIva": "IVA de ventas",
+    "net": "Neto {{value}}",
+    "estimated": "Estimado {{value}}",
+    "balance": "Saldo",
+    "pendingCollection": "Pendiente de cobro",
+    "collected": "Cobrado"
+  },
+  "customer": {
+    "title": "Datos del cliente",
+    "customer": "Cliente",
+    "date": "Fecha",
+    "quantity": "Cantidad",
+    "sales": "Ventas",
+    "notes": "Notas"
+  },
+  "documentProducts": {
+    "title": "Productos del documento",
+    "product": "Producto",
+    "price": "Precio",
+    "mergedHint": "Esta cotización combina varios productos. El detalle está en el documento.",
+    "sourceQuotes": "Cotizaciones origen:"
+  },
+  "materials": {
+    "title": "Materiales y producción",
+    "productionCost": "Costo de producción",
+    "filament": "Filamento",
+    "purge": "Purga",
+    "margin": "Margen",
+    "materialColor": "Material / color",
+    "used": "Usado",
+    "cost": "Costo",
+    "printSetup": "{{printer}} · {{time}} · Energía {{energy}} · Depreciación {{depreciation}}",
+    "hardware": "Hardware: {{items}}",
+    "subtotal": "Subtotal",
+    "iva": "IVA ({{rate}}%)",
+    "discount": "Descuento",
+    "total": "Total"
+  },
+  "sales": {
+    "title": "Ventas",
+    "empty": "Aún no hay ventas registradas. Puedes registrar varias ventas para esta cotización.",
+    "date": "Fecha",
+    "paymentMethod": "Forma de pago",
+    "bankReference": "Referencia bancaria",
+    "subtotal": "Subtotal",
+    "iva": "IVA",
+    "total": "Total",
+    "remove": "Quitar",
+    "deleteSale": "Eliminar venta",
+    "confirmDelete": "¿Eliminar la venta del {{date}} por {{amount}}?"
+  },
+  "image": {
+    "title": "Imagen del producto",
+    "noPrimary": "Sin imagen principal"
+  },
+  "account": {
+    "title": "Resumen de cuenta",
+    "totalQuoted": "Total cotizado",
+    "soldSubtotal": "Subtotal vendido",
+    "soldIva": "IVA vendido",
+    "balance": "Saldo",
+    "ivaNote": "El IVA de cada venta se guarda por separado para contabilidad."
+  },
+  "saleDialog": {
+    "title": "Registrar venta",
+    "saleDate": "Fecha de venta",
+    "amount": "Importe total",
+    "paymentMethod": "Forma de pago",
+    "paymentMethods": {
+      "transfer": "Transferencia",
+      "cash": "Efectivo",
+      "card": "Tarjeta",
+      "other": "Otro"
+    },
+    "bankReference": "Referencia bancaria",
+    "bankReferenceHelper": "Para conciliar con el movimiento del banco",
+    "iva": "IVA (opcional)",
+    "ivaHelper": "Vacío = {{rate}}% incluido en el importe",
+    "notes": "Notas"
+  },
+  "deleteDialog": {
+    "title": "Eliminar cotización",
+    "content": "¿Eliminar la cotización \"{{title}}\"? Se eliminarán también sus ventas, imágenes y documentos. Esta acción no se puede deshacer."
+  }
+}

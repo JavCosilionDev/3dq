@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useContext } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Grid,
   TextField,
@@ -11,6 +12,7 @@ import SettingsContext from '../../context/SettingsContext';
 
 function JobInfo({ formData, handleInputChange, isEditMode }) {
   const { settings } = useContext(SettingsContext);
+  const { t } = useTranslation('quoteBuilder');
   const [nextQuoteNumber, setNextQuoteNumber] = useState('');
   const [loading, setLoading] = useState(!isEditMode);
 
@@ -69,9 +71,9 @@ function JobInfo({ formData, handleInputChange, isEditMode }) {
 
   return (
     <Paper sx={{ p: { xs: 2, sm: 2.5 }, mb: 2, borderRadius: 2 }}>
-      <Typography variant="h6">Datos del trabajo</Typography>
+      <Typography variant="h6">{t('jobInfo.title')}</Typography>
       <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 2 }}>
-        Cliente, modelo y condiciones comerciales.
+        {t('jobInfo.description')}
       </Typography>
 
       {loading ? (
@@ -81,7 +83,7 @@ function JobInfo({ formData, handleInputChange, isEditMode }) {
           <Grid item xs={12} sm={6} md={3}>
             <TextField
               name="quote_number"
-              label="Folio"
+              label={t('jobInfo.quoteNumber')}
               value={formData.quote_number || nextQuoteNumber}
               onChange={handleInputChange}
               fullWidth
@@ -93,7 +95,7 @@ function JobInfo({ formData, handleInputChange, isEditMode }) {
           <Grid item xs={12} sm={6} md={3}>
             <TextField
               name="customer_name"
-              label="Cliente"
+              label={t('jobInfo.customer')}
               value={formData.customer_name}
               onChange={handleInputChange}
               fullWidth
@@ -104,19 +106,19 @@ function JobInfo({ formData, handleInputChange, isEditMode }) {
           <Grid item xs={12} sm={6} md={3}>
             <TextField
               name="title"
-              label="Modelo"
+              label={t('jobInfo.model')}
               value={formData.title}
               onChange={handleInputChange}
               fullWidth
               size="small"
               required
-              placeholder="Nombre del modelo 3D"
+              placeholder={t('jobInfo.modelPlaceholder')}
             />
           </Grid>
           <Grid item xs={12} sm={6} md={3}>
             <TextField
               name="date"
-              label="Fecha"
+              label={t('jobInfo.date')}
               type="date"
               value={formData.date}
               onChange={handleInputChange}
@@ -130,7 +132,7 @@ function JobInfo({ formData, handleInputChange, isEditMode }) {
           <Grid item xs={6} sm={4} md={3}>
             <TextField
               name="markup"
-              label="Margen"
+              label={t('jobInfo.markup')}
               type="number"
               value={formData.markup ?? 0}
               onChange={handleInputChange}
@@ -145,7 +147,7 @@ function JobInfo({ formData, handleInputChange, isEditMode }) {
           <Grid item xs={6} sm={4} md={3}>
             <TextField
               name="discount"
-              label="Descuento"
+              label={t('jobInfo.discount')}
               type="number"
               value={formData.discount || 0}
               onChange={handleInputChange}
@@ -160,7 +162,7 @@ function JobInfo({ formData, handleInputChange, isEditMode }) {
           <Grid item xs={6} sm={4} md={3}>
             <TextField
               name="quantity"
-              label="Cantidad"
+              label={t('jobInfo.quantity')}
               type="number"
               value={formData.quantity || 1}
               onChange={handleInputChange}
@@ -173,7 +175,7 @@ function JobInfo({ formData, handleInputChange, isEditMode }) {
           <Grid item xs={12}>
             <TextField
               name="notes"
-              label="Notas (opcional)"
+              label={t('jobInfo.notes')}
               value={formData.notes}
               onChange={handleInputChange}
               fullWidth

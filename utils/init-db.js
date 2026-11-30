@@ -39,6 +39,7 @@ function initDb() {
       density REAL,
       price_per_kg REAL NOT NULL,
       color TEXT NOT NULL,
+      tone TEXT NOT NULL,
       link TEXT,
       status TEXT NOT NULL DEFAULT 'Active',
       spoolman_id INTEGER,
@@ -173,6 +174,8 @@ function initDb() {
     { key: 'pdf_logo_path', value: 'assets/images/imprematica-logo.png' },
     { key: 'pdf_template_version', value: 'imprematica-v1' },
     { key: 'pdf_currency_code', value: 'MXN' },
+    { key: 'pdf_language', value: 'es' },
+    { key: 'ui_language', value: 'en' },
     { key: 'pdf_shipping_note', value: 'Entrega estimada: 2 días hábiles en promedio.' }
   ];
 
@@ -191,7 +194,8 @@ function initDb() {
     spool_price: 17.49,
     density: 1.24,
     price_per_kg: 17.49,
-    color: '#000000',
+    color: 'Black',
+    tone: '#000000',
     link: 'https://www.additive-x.com/shop/bambu-lab-pla-basic-black-with-spool.html',
     status: 'Active'
   };
@@ -200,7 +204,7 @@ function initDb() {
   const filamentCount = db.prepare('SELECT COUNT(*) as count FROM filaments').get();
   if (filamentCount.count === 0) {
     const insertFilament = db.prepare(
-      'INSERT INTO filaments (name, type, diameter, spool_weight, spool_price, density, price_per_kg, color, link, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+      'INSERT INTO filaments (name, type, diameter, spool_weight, spool_price, density, price_per_kg, color, tone, link, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
     );
     insertFilament.run(
       defaultFilament.name,
@@ -211,6 +215,7 @@ function initDb() {
       defaultFilament.density,
       defaultFilament.price_per_kg,
       defaultFilament.color,
+      defaultFilament.tone,
       defaultFilament.link,
       defaultFilament.status
     );

@@ -1,0 +1,33 @@
+{
+  "welcome": "Bienvenido a QMaticFDM - Tu herramienta de cotización para impresión 3D",
+  "loading": "Cargando datos...",
+  "errors": {
+    "loadFailed": "No se pudieron cargar los datos. Intenta de nuevo más tarde."
+  },
+  "cards": {
+    "quotes": {
+      "title": "Cotizaciones",
+      "description": "Administra tus cotizaciones y crea nuevas"
+    },
+    "filaments": {
+      "title": "Filamentos",
+      "description": "Consulta y administra tu inventario de filamentos"
+    },
+    "printers": {
+      "title": "Impresoras",
+      "description": "Configura tus impresoras 3D"
+    },
+    "hardware": {
+      "title": "Hardware",
+      "description": "Administra componentes de hardware adicionales"
+    },
+    "quickCost": {
+      "title": "Costo rápido",
+      "description": "Genera estimaciones rápidas de costos"
+    },
+    "settings": {
+      "title": "Configuración",
+      "description": "Configura las preferencias de la aplicación"
+    }
+  }
+}

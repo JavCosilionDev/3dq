@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
@@ -23,6 +23,7 @@ import QuoteDocumentPage from './pages/QuoteDocumentPage';
 import SalesPage from './pages/SalesPage';
 import AnalyticsPage from './pages/AnalyticsPage';
 import MergeQuotesPage from './pages/MergeQuotesPage';
+import i18n from './i18n';
 
 // Context
 import { SettingsProvider } from './context/SettingsContext';
@@ -37,7 +38,9 @@ function App() {
     quote_prefix: 'COT-3D-',
     accent_color: '#0060FA',
     company_name: 'Impremática',
-    tax_rate: 16
+    tax_rate: 16,
+    ui_language: 'en',
+    pdf_language: 'es'
   });
 
   // Create theme with dark mode and accent color from settings
@@ -74,6 +77,10 @@ function App() {
         if (response.ok) {
           const data = await response.json();
           setSettings(data);
+
+          if (data.ui_language && data.ui_language !== i18n.language) {
+            await i18n.changeLanguage(data.ui_language);
+          }
         }
       } catch (error) {
         console.error('Error fetching settings:', error);

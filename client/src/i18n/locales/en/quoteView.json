@@ -1,0 +1,127 @@
+{
+  "status": {
+    "quoted": "Quoted",
+    "sold_one": "Sold: {{count}}",
+    "sold_other": "Sold: {{count}}",
+    "cancelled": "Cancelled"
+  },
+  "errors": {
+    "notFound": "Quote not found",
+    "load": "Could not load the quote",
+    "duplicate": "Could not duplicate the quote",
+    "delete": "Could not delete the quote",
+    "pdf": "Could not generate the PDF",
+    "png": "Could not generate the image",
+    "sale": "Could not save the sale",
+    "deleteSale": "Could not delete the sale"
+  },
+  "actions": {
+    "backToQuotes": "Back to quotes",
+    "editQuote": "Edit quote",
+    "editDocument": "Edit document",
+    "pdfDocument": "PDF document",
+    "viewPdf": "View PDF",
+    "downloadPdf": "Download PDF",
+    "downloadPng": "Download PNG",
+    "generating": "Generating...",
+    "registerSale": "Register sale",
+    "moreActions": "More actions",
+    "duplicateQuote": "Duplicate quote",
+    "duplicating": "Duplicating...",
+    "deleteQuote": "Delete quote",
+    "manage": "Manage",
+    "saveSale": "Save sale",
+    "saving": "Saving...",
+    "delete": "Delete",
+    "cancel": "Cancel"
+  },
+  "summary": {
+    "totalQuoted": "Total quoted",
+    "sold": "Sold",
+    "salesCount_one": "{{count}} sale",
+    "salesCount_other": "{{count}} sales",
+    "salesIva": "VAT on sales",
+    "net": "Net {{value}}",
+    "estimated": "Estimated {{value}}",
+    "balance": "Balance",
+    "pendingCollection": "Pending collection",
+    "collected": "Collected"
+  },
+  "customer": {
+    "title": "Customer details",
+    "customer": "Customer",
+    "date": "Date",
+    "quantity": "Quantity",
+    "sales": "Sales",
+    "notes": "Notes"
+  },
+  "documentProducts": {
+    "title": "Document products",
+    "product": "Product",
+    "price": "Price",
+    "mergedHint": "This quote combines several products. The details are in the document.",
+    "sourceQuotes": "Source quotes:"
+  },
+  "materials": {
+    "title": "Materials and production",
+    "productionCost": "Production cost",
+    "filament": "Filament",
+    "purge": "Purge",
+    "margin": "Margin",
+    "materialColor": "Material / color",
+    "used": "Used",
+    "cost": "Cost",
+    "printSetup": "{{printer}} · {{time}} · Energy {{energy}} · Depreciation {{depreciation}}",
+    "hardware": "Hardware: {{items}}",
+    "subtotal": "Subtotal",
+    "iva": "VAT ({{rate}}%)",
+    "discount": "Discount",
+    "total": "Total"
+  },
+  "sales": {
+    "title": "Sales",
+    "empty": "No sales recorded yet. You can register multiple sales for this quote.",
+    "date": "Date",
+    "paymentMethod": "Payment method",
+    "bankReference": "Bank reference",
+    "subtotal": "Subtotal",
+    "iva": "VAT",
+    "total": "Total",
+    "remove": "Remove",
+    "deleteSale": "Delete sale",
+    "confirmDelete": "Delete the sale from {{date}} for {{amount}}?"
+  },
+  "image": {
+    "title": "Product image",
+    "noPrimary": "No primary image"
+  },
+  "account": {
+    "title": "Account summary",
+    "totalQuoted": "Total quoted",
+    "soldSubtotal": "Sold subtotal",
+    "soldIva": "Sold VAT",
+    "balance": "Balance",
+    "ivaNote": "The VAT for each sale is stored separately for accounting."
+  },
+  "saleDialog": {
+    "title": "Register sale",
+    "saleDate": "Sale date",
+    "amount": "Total amount",
+    "paymentMethod": "Payment method",
+    "paymentMethods": {
+      "transfer": "Bank transfer",
+      "cash": "Cash",
+      "card": "Card",
+      "other": "Other"
+    },
+    "bankReference": "Bank reference",
+    "bankReferenceHelper": "To reconcile with the bank transaction",
+    "iva": "VAT (optional)",
+    "ivaHelper": "Empty = {{rate}}% included in the amount",
+    "notes": "Notes"
+  },
+  "deleteDialog": {
+    "title": "Delete quote",
+    "content": "Delete the quote \"{{title}}\"? Its sales, images and documents will also be deleted. This action cannot be undone."
+  }
+}

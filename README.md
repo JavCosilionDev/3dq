@@ -1,43 +1,45 @@
+[English](README.md) | [Español](README_es.md)
+
 <p align="center">
   <img src="assets/images/imprematica-logo.png" width="120" alt="QMaticFDM"/>
 </p>
 
 # QMaticFDM
 
-QMaticFDM es un fork de [3DQ](https://github.com/Migz93/3dq) mantenido por [Impremática](https://imprematica.com), con modificaciones y personalizaciones propias para cotizaciones, ventas y documentos de impresión 3D.
+QMaticFDM is a fork of [3DQ](https://github.com/Migz93/3dq) maintained by [Impremática](https://imprematica.com), with its own modifications and customizations for 3D printing quotes, sales, and documents.
 
-> **Basado en 3DQ** · Proyecto original: [Migz93/3dq](https://github.com/Migz93/3dq) · Licencia MIT.
+> **Based on 3DQ** · Original project: [Migz93/3dq](https://github.com/Migz93/3dq) · MIT License.
 
-## Características
+## Features
 
-- **Costo rápido**: estimaciones ágiles con los datos esenciales.
-- **Cotizador paso a paso**: datos del trabajo, filamento con color y purga, hardware, impresión, mano de obra y resumen.
-- **Historial de cotizaciones**: consulta, edición, duplicado y combinación de cotizaciones existentes.
-- **Imágenes por cotización**: varias imágenes con una marcada como principal para el cliente.
-- **PDF y PNG Impremática**: documentos con folio, totales validados y exportación de imagen en alta resolución.
-- **Ventas**: una cotización puede tener varias ventas, con subtotal, IVA y referencia bancaria para conciliación.
-- **Análisis**: ventas por semana y por mes, filamento consumido, purga, formas de pago, modelos más vendidos y conversión.
-- **Filamentos, impresoras y hardware**: catálogos con costos, depreciación y consumo.
-- **Spoolman**: sincronización opcional de filamentos.
-- **Configuración y branding**: costos globales, impuestos, moneda, marca y datos del documento.
+- **Quick Cost**: fast estimates with the essential inputs.
+- **Step-by-step quote builder**: job details, filament with color and purge, hardware, printing, labour, and summary.
+- **Quote history**: browse, edit, duplicate, and merge existing quotes.
+- **Quote images**: multiple images per quote with one marked as the client-facing primary image.
+- **Impremática PDF and PNG**: documents with folio, validated totals, and high-resolution image export.
+- **Sales**: a quote can have multiple sales, with subtotal, tax, and bank reference for reconciliation.
+- **Analytics**: weekly and monthly sales, filament usage, purge, payment methods, top models, and conversion.
+- **Filaments, printers, and hardware**: catalogs with costs, depreciation, and usage.
+- **Spoolman**: optional filament synchronization.
+- **Settings and branding**: global costs, taxes, currency, brand, and document data.
 
-## Requisitos
+## Requirements
 
-- Node.js 20 o superior.
-- Docker y Docker Compose para el entorno de producción.
-- Chrome, Chromium o Edge para generar PDF y PNG.
+- Node.js 20 or newer.
+- Docker and Docker Compose for the production environment.
+- Chrome, Chromium, or Edge to generate PDF and PNG files.
 
-## Inicio rápido con Docker
+## Quick Start with Docker
 
-El proyecto usa `./config` como directorio persistente. Contiene la base de datos SQLite, las imágenes y los documentos generados. Docker Compose lo monta en `/config`.
+The project uses `./config` as its persistent directory. It contains the SQLite database, images, and generated documents. Docker Compose mounts it at `/config`.
 
 ```bash
 npm run docker:up
 ```
 
-La aplicación queda disponible en http://localhost:6123
+The application is available at http://localhost:6123
 
-El contenedor compila el cliente React e instala Chromium para la generación de documentos.
+The container builds the React client and installs Chromium for document generation.
 
 ### Docker Compose
 
@@ -58,7 +60,7 @@ services:
     restart: unless-stopped
 ```
 
-Comandos útiles:
+Useful commands:
 
 ```bash
 npm run docker:up
@@ -66,46 +68,62 @@ npm run docker:logs
 npm run docker:down
 ```
 
-No ejecutes `npm run dev` al mismo tiempo que Docker. El servidor de desarrollo usa el puerto `6123` para Express y `3000` para React; Docker sirve todo desde `6123`.
+Do not run `npm run dev` at the same time as Docker. The development server uses port `6123` for Express and `3000` for React; Docker serves everything from `6123`.
 
-## Documentos
+## Documents
 
-La exportación usa el documento canónico guardado en `quote_documents` y lo renderiza con Chromium. Requiere Chrome o Chromium:
+Exports use the canonical document stored in `quote_documents` and render it with Chromium. Chrome or Chromium is required:
 
-- Windows: Chrome o Edge se detectan automáticamente.
-- Linux/Docker: configura `PUPPETEER_EXECUTABLE_PATH` con la ruta de Chromium.
+- Windows: Chrome or Edge are detected automatically.
+- Linux/Docker: set `PUPPETEER_EXECUTABLE_PATH` to the Chromium executable.
 
-Generar un PDF desde un archivo JSON:
+Generate a PDF from a JSON file:
 
 ```bash
 npm run pdf:render -- tests/fixtures/pdf/IMP26-0034.json
 ```
 
-Ejecutar las pruebas de regresión de PDF:
+Run the PDF regression tests:
 
 ```bash
 npm run test:pdf
 ```
 
-## Seguridad
+## Internationalization
 
-3DQ, el proyecto base, fue desarrollado con apoyo de tecnologías de IA. QMaticFDM hereda ese código y agrega modificaciones propias; no se garantiza que el código esté libre de vulnerabilidades. Se recomienda:
+- The interface and PDF/PNG documents have independent language settings, available in **Settings → Language**.
+- English is the source language; Spanish (Mexico) translations are included.
+- The selected interface language is saved with the application settings and restored on load.
+- PDF/PNG exports use the document language selected in Settings, regardless of the interface language.
 
-- **Red local**: ejecutar la aplicación en la red local en lugar de exponerla directamente a internet.
-- **VPN**: usar una VPN si se necesita acceso remoto.
-- **Respaldos**: mantener copias de seguridad del archivo SQLite ubicado en `config`.
-- **Actualizaciones**: revisar periódicamente las mejoras de seguridad.
+Translation workflow:
 
-## Contribuir
+```bash
+# Frontend resources live in client/src/i18n/locales/<lang>/<namespace>.json
+# Add the key to both en and es JSON files, then validate and rebuild the client.
+npm run i18n:check
+npm run client-build
+```
 
-QMaticFDM es un proyecto open source y las contribuciones son bienvenidas. Puedes ayudar con código, pruebas, documentación, traducciones o reportes de errores.
+## Security
 
-- Revisa el [repositorio de QMaticFDM](https://github.com/JavCosilionDev/3dq).
-- Abre un issue para reportar errores o proponer mejoras.
-- Envía tus cambios mediante un pull request.
+3DQ, the base project, was developed with the support of AI technologies. QMaticFDM inherits that code and adds its own modifications; the code is not guaranteed to be free of vulnerabilities. Recommended practices:
 
-Si tu cambio es específico de QMaticFDM, descríbelo con claridad para que pueda integrarse sin afectar la compatibilidad con el proyecto base.
+- **Local network**: run the application on the local network instead of exposing it directly to the internet.
+- **VPN**: use a VPN if remote access is required.
+- **Backups**: keep regular backups of the SQLite file in `config`.
+- **Updates**: review security improvements regularly.
 
-## Licencia
+## Contributing
 
-MIT. QMaticFDM conserva la licencia y el reconocimiento del proyecto original [3DQ](https://github.com/Migz93/3dq).
+QMaticFDM is an open source project and contributions are welcome. You can help with code, testing, documentation, translations, or bug reports.
+
+- Review the [QMaticFDM repository](https://github.com/JavCosilionDev/3dq).
+- Open an issue to report bugs or propose improvements.
+- Submit your changes through a pull request.
+
+If your change is specific to QMaticFDM, describe it clearly so it can be integrated without affecting compatibility with the base project.
+
+## License
+
+MIT. QMaticFDM keeps the license and attribution of the original [3DQ](https://github.com/Migz93/3dq) project.

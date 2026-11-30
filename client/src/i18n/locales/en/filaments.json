@@ -1,0 +1,97 @@
+{
+  "title": "Filament Management",
+  "loading": "Loading filaments...",
+  "error": "Error: {{message}}",
+  "actions": {
+    "add": "Add Filament",
+    "edit": "Edit Filament",
+    "archive": "Archive Filament",
+    "unarchive": "Unarchive Filament",
+    "delete": "Delete Filament",
+    "sync": "Sync with Spoolman",
+    "syncing": "Syncing..."
+  },
+  "tabs": {
+    "active": "Active",
+    "archived": "Archived"
+  },
+  "empty": {
+    "active": "No active filaments found. Add a filament to get started.",
+    "archived": "No archived filaments found."
+  },
+  "table": {
+    "color": "Color",
+    "name": "Filament name",
+    "type": "Type",
+    "diameter": "Diameter",
+    "spoolWeight": "Spool Weight",
+    "spoolPrice": "Spool Price",
+    "pricePerKg": "Price/kg",
+    "actions": "Actions",
+    "tone": "Tone"
+  },
+  "units": {
+    "mm": "mm",
+    "g": "g",
+    "gPerCm3": "g/cm³"
+  },
+  "values": {
+    "millimeters": "{{value}} mm",
+    "grams": "{{value}} g"
+  },
+  "dialog": {
+    "addTitle": "Add New Filament",
+    "editTitle": "Edit Filament",
+    "name": "Filament name",
+    "namePlaceholder": "e.g., Jayo PLA+ Blue",
+    "materialType": "Material Type",
+    "materialTypePlaceholder": "e.g., PLA, ABS, PETG",
+    "diameter": "Diameter",
+    "spoolWeight": "Spool Weight",
+    "spoolPrice": "Spool Price",
+    "density": "Density (optional)",
+    "pricePerKg": "Price per kg",
+    "color": "Color",
+    "link": "Link (optional)",
+    "linkPlaceholder": "e.g., https://amazon.com/...",
+    "spoolmanSynced": "Synced with Spoolman",
+    "yes": "Yes",
+    "no": "No",
+    "delete": "Delete",
+    "archive": "Archive",
+    "unarchive": "Unarchive",
+    "cancel": "Cancel",
+    "save": "Save",
+    "colorPlaceholder": "e.g., Blue",
+    "tone": "Tone"
+  },
+  "deleteDialog": {
+    "title": "Confirm Deletion",
+    "message": "Are you sure you want to delete this filament?",
+    "note": "Note: This will permanently delete \"{{name}}\" from the database.",
+    "cancel": "Cancel",
+    "delete": "Delete"
+  },
+  "filter": {
+    "label": "Filter by {{column}}",
+    "clear": "Clear",
+    "apply": "Apply"
+  },
+  "spoolmanWarning": {
+    "title": "If you save this will unlink this spool from spoolman.",
+    "message": "Make sure you intend to do this, if the original spool still exists in spoolman when you next sync it will reimport it and you may end up with a duplicate. Ideally make your change directly in spoolman.",
+    "cancel": "Cancel",
+    "confirm": "I Understand"
+  },
+  "messages": {
+    "syncSuccess": "{{message}}. Added: {{added}}, Updated: {{updated}}"
+  },
+  "errors": {
+    "fetch": "Failed to fetch filaments",
+    "create": "Failed to create filament",
+    "update": "Failed to update filament",
+    "delete": "Failed to delete filament",
+    "toggleStatus": "Failed to toggle filament status",
+    "sync": "Failed to sync spools from Spoolman"
+  }
+}

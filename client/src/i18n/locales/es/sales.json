@@ -1,0 +1,48 @@
+{
+  "title": "Ventas",
+  "subtitle": "Una cotización puede tener varias ventas. El IVA se guarda por separado para contabilidad.",
+  "loadError": "No se pudieron cargar las ventas",
+  "actions": {
+    "viewAnalytics": "Ver análisis"
+  },
+  "kpi": {
+    "total": {
+      "label": "Total vendido",
+      "hint_one": "{{count}} venta",
+      "hint_other": "{{count}} ventas"
+    },
+    "subtotal": {
+      "label": "Subtotal",
+      "hint": "Sin IVA"
+    },
+    "iva": {
+      "label": "IVA",
+      "hint": "Para contabilidad"
+    },
+    "averageTicket": {
+      "label": "Ticket promedio",
+      "hint": "Por venta"
+    }
+  },
+  "table": {
+    "columns": {
+      "date": "Fecha",
+      "folio": "Folio",
+      "customer": "Cliente",
+      "model": "Modelo",
+      "payment": "Pago",
+      "bankReference": "Referencia bancaria",
+      "subtotal": "Subtotal",
+      "iva": "IVA",
+      "total": "Total"
+    },
+    "empty": "No hay ventas registradas",
+    "unspecified": "Sin especificar"
+  },
+  "payments": {
+    "transfer": "Transferencia",
+    "cash": "Efectivo",
+    "card": "Tarjeta",
+    "other": "Otro"
+  }
+}

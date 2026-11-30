@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Alert,
@@ -20,6 +21,7 @@ import {
 import { ArrowBack as ArrowBackIcon } from '@mui/icons-material';
 
 function MergeQuotesPage() {
+  const { t } = useTranslation('mergeQuotes');
   const navigate = useNavigate();
   const [quotes, setQuotes] = useState([]);
   const [selected, setSelected] = useState([]);
@@ -40,7 +42,7 @@ function MergeQuotesPage() {
       try {
         const response = await fetch('/api/quotes');
         const data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'No se pudieron cargar las cotizaciones');
+        if (!response.ok) throw new Error(data.error || t('errors.load'));
         setQuotes(data);
       } catch (loadError) {
         setError(loadError.message);
@@ -83,7 +85,7 @@ function MergeQuotesPage() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || 'No se pudieron unir las cotizaciones');
+        throw new Error(data.error || t('errors.merge'));
       }
 
       navigate(`/quote/${data.quote_id}/document`);
@@ -105,23 +107,23 @@ function MergeQuotesPage() {
   return (
     <Box>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 3 }}>
-        <Button component={Link} to="/quotes" startIcon={<ArrowBackIcon />}>Volver</Button>
-        <Typography variant="h4">Unir cotizaciones</Typography>
+        <Button component={Link} to="/quotes" startIcon={<ArrowBackIcon />}>{t('back')}</Button>
+        <Typography variant="h4">{t('title')}</Typography>
       </Box>
 
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
       <Paper sx={{ p: 3, mb: 3 }}>
-        <Typography variant="h6" sx={{ mb: 2 }}>Selecciona dos o más cotizaciones</Typography>
+        <Typography variant="h6" sx={{ mb: 2 }}>{t('selection.title')}</Typography>
         <TableContainer>
           <Table size="small">
             <TableHead>
               <TableRow>
                 <TableCell />
-                <TableCell>Folio</TableCell>
-                <TableCell>Modelo</TableCell>
-                <TableCell>Cliente</TableCell>
-                <TableCell align="right">Total</TableCell>
+                <TableCell>{t('selection.folio')}</TableCell>
+                <TableCell>{t('selection.model')}</TableCell>
+                <TableCell>{t('selection.customer')}</TableCell>
+                <TableCell align="right">{t('selection.total')}</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -142,20 +144,20 @@ function MergeQuotesPage() {
       </Paper>
 
       <Paper sx={{ p: 3 }}>
-        <Typography variant="h6" sx={{ mb: 2 }}>Datos del documento combinado</Typography>
+        <Typography variant="h6" sx={{ mb: 2 }}>{t('document.title')}</Typography>
         <Grid container spacing={2}>
           <Grid item xs={12} sm={6}>
             <TextField
-              label="Título"
+              label={t('document.titleLabel')}
               fullWidth
               value={form.title}
               onChange={(event) => updateField('title', event.target.value)}
-              helperText="Si se deja vacío, se unen los modelos seleccionados"
+              helperText={t('document.titleHelper')}
             />
           </Grid>
           <Grid item xs={12} sm={6}>
             <TextField
-              label="Cliente"
+              label={t('document.customer')}
               fullWidth
               value={form.customer_name}
               onChange={(event) => updateField('customer_name', event.target.value)}
@@ -163,7 +165,7 @@ function MergeQuotesPage() {
           </Grid>
           <Grid item xs={12} sm={6} md={3}>
             <TextField
-              label="Fecha de emisión"
+              label={t('document.issueDate')}
               type="date"
               fullWidth
               value={form.fecha_emision}
@@ -173,17 +175,17 @@ function MergeQuotesPage() {
           </Grid>
           <Grid item xs={12} sm={6} md={3}>
             <TextField
-              label="Total objetivo"
+              label={t('document.targetTotal')}
               type="number"
               fullWidth
               value={form.total_objetivo}
               onChange={(event) => updateField('total_objetivo', event.target.value)}
-              helperText="Vacío = suma de las cotizaciones"
+              helperText={t('document.targetTotalHelper')}
             />
           </Grid>
           <Grid item xs={12} sm={6} md={3}>
             <TextField
-              label="Envío"
+              label={t('document.shipping')}
               type="number"
               fullWidth
               value={form.envio}
@@ -192,7 +194,7 @@ function MergeQuotesPage() {
           </Grid>
           <Grid item xs={12} sm={6} md={3}>
             <TextField
-              label="Nota de entrega"
+              label={t('document.deliveryNote')}
               fullWidth
               value={form.nota_entrega}
               onChange={(event) => updateField('nota_entrega', event.target.value)}
@@ -201,7 +203,7 @@ function MergeQuotesPage() {
         </Grid>
         <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 3 }}>
           <Button variant="contained" onClick={handleMerge} disabled={saving || selected.length < 2}>
-            {saving ? 'Uniendo...' : `Unir ${selected.length} cotizaciones`}
+            {saving ? t('actions.merging') : t('actions.merge', { count: selected.length })}
           </Button>
         </Box>
       </Paper>

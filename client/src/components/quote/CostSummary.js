@@ -1,4 +1,5 @@
 import React, { useContext, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Grid,
   TextField,
@@ -56,6 +57,7 @@ function CostSummary({
   onUseCalculated
 }) {
   const { settings } = useContext(SettingsContext);
+  const { t } = useTranslation('quoteBuilder');
   const tax_rate = parseFloat(settings.tax_rate) || 0;
 
   const filamentTotal = quoteFilaments.reduce((sum, f) => sum + Number(f.total_cost || 0), 0);
@@ -87,60 +89,60 @@ function CostSummary({
 
   return (
     <Paper sx={{ p: { xs: 2, sm: 2.5 }, mb: 2, borderRadius: 2 }}>
-      <Typography variant="h6">Resumen de costos</Typography>
+      <Typography variant="h6">{t('summary.title')}</Typography>
       <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 2 }}>
-        Costos, margen, descuento e IVA de la cotización.
+        {t('summary.description')}
       </Typography>
 
       <Grid container spacing={2}>
         <Grid item xs={12} md={4}>
-          <SummaryCard title="Materiales">
-            <SummaryRow label="Filamento" value={money(filamentTotal)} />
-            <SummaryRow label="Hardware" value={money(hardwareTotal)} />
-            <SummaryRow label="Energía" value={money(powerCost)} />
-            <SummaryRow label="Depreciación" value={money(depreciationCost)} />
+          <SummaryCard title={t('summary.materials')}>
+            <SummaryRow label={t('summary.filament')} value={money(filamentTotal)} />
+            <SummaryRow label={t('summary.hardware')} value={money(hardwareTotal)} />
+            <SummaryRow label={t('summary.energy')} value={money(powerCost)} />
+            <SummaryRow label={t('summary.depreciation')} value={money(depreciationCost)} />
             <Box sx={{ borderTop: 1, borderColor: 'divider', mt: 0.5, pt: 0.5 }}>
-              <SummaryRow label="Subtotal materiales" value={money(materialCostsTotal)} strong />
+              <SummaryRow label={t('summary.materialsSubtotal')} value={money(materialCostsTotal)} strong />
             </Box>
           </SummaryCard>
         </Grid>
 
         <Grid item xs={12} md={4}>
-          <SummaryCard title="Mano de obra">
-            <SummaryRow label="Diseño" value={`${labour.design_minutes || 0} min`} />
-            <SummaryRow label="Preparación" value={`${labour.preparation_minutes || 0} min`} />
-            <SummaryRow label="Postprocesado" value={`${labour.post_processing_minutes || 0} min`} />
-            <SummaryRow label="Otros" value={`${labour.other_minutes || 0} min`} />
+          <SummaryCard title={t('summary.labour')}>
+            <SummaryRow label={t('summary.design')} value={t('summary.minutes', { value: labour.design_minutes || 0 })} />
+            <SummaryRow label={t('summary.preparation')} value={t('summary.minutes', { value: labour.preparation_minutes || 0 })} />
+            <SummaryRow label={t('summary.postProcessing')} value={t('summary.minutes', { value: labour.post_processing_minutes || 0 })} />
+            <SummaryRow label={t('summary.other')} value={t('summary.minutes', { value: labour.other_minutes || 0 })} />
             <Box sx={{ borderTop: 1, borderColor: 'divider', mt: 0.5, pt: 0.5 }}>
-              <SummaryRow label="Subtotal mano de obra" value={money(serviceCostsTotal)} strong />
+              <SummaryRow label={t('summary.labourSubtotal')} value={money(serviceCostsTotal)} strong />
             </Box>
           </SummaryCard>
         </Grid>
 
         <Grid item xs={12} md={4}>
-          <SummaryCard title="Desglose de precio">
+          <SummaryCard title={t('summary.breakdown')}>
             {quantity > 1 && (
               <>
-                <SummaryRow label="Subtotal por pieza" value={money(perUnitSubtotal)} />
-                <SummaryRow label="Cantidad" value={`× ${quantity}`} />
+                <SummaryRow label={t('summary.perUnitSubtotal')} value={money(perUnitSubtotal)} />
+                <SummaryRow label={t('summary.quantity')} value={t('summary.quantityValue', { quantity })} />
               </>
             )}
             <SummaryRow
-              label={quantity > 1 ? 'Subtotal total' : 'Subtotal'}
+              label={quantity > 1 ? t('summary.subtotalWithQuantity') : t('summary.subtotal')}
               value={money(subtotal)}
               strong
             />
-            <SummaryRow label={`Margen (${markup}%)`} value={`+${money(markupAmount)}`} />
+            <SummaryRow label={t('summary.markup', { percent: markup })} value={`+${money(markupAmount)}`} />
             <Box sx={{ borderTop: 1, borderColor: 'divider', my: 0.5 }} />
-            <SummaryRow label="Después del margen" value={money(afterMarkup)} strong />
+            <SummaryRow label={t('summary.afterMarkup')} value={money(afterMarkup)} strong />
             {discount > 0 && (
               <>
-                <SummaryRow label={`Descuento (${discount}%)`} value={`-${money(discountAmount)}`} color="error.main" />
-                <SummaryRow label="Después del descuento" value={money(afterDiscount)} strong />
+                <SummaryRow label={t('summary.discount', { percent: discount })} value={`-${money(discountAmount)}`} color="error.main" />
+                <SummaryRow label={t('summary.afterDiscount')} value={money(afterDiscount)} strong />
               </>
             )}
             {tax_rate > 0 && (
-              <SummaryRow label={`IVA (${tax_rate}%)`} value={`+${money(taxAmount)}`} />
+              <SummaryRow label={t('summary.tax', { percent: tax_rate })} value={`+${money(taxAmount)}`} />
             )}
           </SummaryCard>
         </Grid>
@@ -162,17 +164,17 @@ function CostSummary({
         }}
       >
         <Box>
-          <Typography variant="subtitle2" color="text.secondary">Total final</Typography>
+          <Typography variant="subtitle2" color="text.secondary">{t('summary.finalTotal')}</Typography>
           <Typography variant="caption" color="text.secondary">
             {manualTotal
-              ? 'Total manual: se conserva el precio negociado o combinado.'
-              : 'Calculado con costos, margen, descuento e IVA.'}
+              ? t('summary.manualHint')
+              : t('summary.calculatedHint')}
           </Typography>
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
           {manualTotal ? (
             <TextField
-              label="Total"
+              label={t('summary.totalLabel')}
               type="number"
               size="small"
               value={totalCost}
@@ -197,7 +199,7 @@ function CostSummary({
               }
             }}
           >
-            {manualTotal ? 'Usar cálculo' : 'Fijar total'}
+            {manualTotal ? t('summary.useCalculated') : t('summary.setManual')}
           </Button>
         </Box>
       </Box>

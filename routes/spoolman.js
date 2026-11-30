@@ -1,6 +1,22 @@
 const express = require('express');
 const path = require('path');
 
+function extractColorName(name, type) {
+  const material = String(type || '').trim();
+  let rest = String(name || '').trim();
+
+  if (material) {
+    const index = rest.toLowerCase().indexOf(material.toLowerCase());
+    if (index >= 0) {
+      rest = `${rest.slice(0, index)} ${rest.slice(index + material.length)}`.trim();
+    }
+  }
+
+  const tokens = rest.split(/\s+/).filter(Boolean);
+  if (tokens.length === 0) return '';
+  return tokens.length === 1 ? tokens[0] : tokens.slice(1).join(' ');
+}
+
 // Export a function that accepts a database instance
 module.exports = (db) => {
   const router = express.Router();
@@ -104,14 +120,14 @@ module.exports = (db) => {
         const insertFilament = db.prepare(`
           INSERT INTO filaments (
             name, type, diameter, spool_weight, spool_price, density,
-            price_per_kg, color, link, status, spoolman_id, spoolman_synced
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            price_per_kg, color, tone, link, status, spoolman_id, spoolman_synced
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `);
         
         const updateFilament = db.prepare(`
           UPDATE filaments SET
             name = ?, type = ?, diameter = ?, spool_weight = ?,
-            spool_price = ?, density = ?, price_per_kg = ?, color = ?,
+            spool_price = ?, density = ?, price_per_kg = ?, color = ?, tone = ?,
             link = ?, status = ?, spoolman_synced = ?,
             updated_at = CURRENT_TIMESTAMP
           WHERE spoolman_id = ?
@@ -143,33 +159,35 @@ module.exports = (db) => {
             const density = filamentData.density || 1.24;
             
             // Handle color code - check for both single color and multi-color
-            let color;
+            let tone;
             
             if (filamentData.color_hex) {
               // Single color case
-              color = filamentData.color_hex;
+              tone = filamentData.color_hex;
             } else if (filamentData.multi_color_hexes) {
               // Multi-color case - take the first color
               const multiColors = filamentData.multi_color_hexes.split(',');
               if (multiColors.length > 0) {
-                color = multiColors[0].trim();
-                console.log(`Multi-color filament detected. Using first color: ${color}`);
+                tone = multiColors[0].trim();
+                console.log(`Multi-color filament detected. Using first color: ${tone}`);
               }
             }
             
             // Default color if none found
-            if (!color) {
-              color = '000000';
+            if (!tone) {
+              tone = '000000';
             }
             
             // Ensure color code has # prefix
-            if (color && !color.startsWith('#')) {
-              color = '#' + color;
+            if (tone && !tone.startsWith('#')) {
+              tone = '#' + tone;
             }
+
+            const color = extractColorName(name, type) || filamentName;
             
             const link = vendorData.website || null;
             
-            console.log(`Processing spool: ${name}, type: ${type}, color: ${color}`);
+            console.log(`Processing spool: ${name}, type: ${type}, color: ${color}, tone: ${tone}`);
             
             if (existingSpoolmanIds.has(spool.id)) {
               // Update existing filament
@@ -182,6 +200,7 @@ module.exports = (db) => {
                 density,
                 pricePerKg,
                 color,
+                tone,
                 link,
                 'Active',
                 1, // spoolman_synced = true
@@ -199,6 +218,7 @@ module.exports = (db) => {
                 density,
                 pricePerKg,
                 color,
+                tone,
                 link,
                 'Active',
                 spool.id,

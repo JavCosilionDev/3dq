@@ -1,0 +1,48 @@
+{
+  "title": "Sales",
+  "subtitle": "A quote can have multiple sales. VAT is stored separately for accounting.",
+  "loadError": "Could not load sales",
+  "actions": {
+    "viewAnalytics": "View analytics"
+  },
+  "kpi": {
+    "total": {
+      "label": "Total sold",
+      "hint_one": "{{count}} sale",
+      "hint_other": "{{count}} sales"
+    },
+    "subtotal": {
+      "label": "Subtotal",
+      "hint": "Before VAT"
+    },
+    "iva": {
+      "label": "VAT",
+      "hint": "For accounting"
+    },
+    "averageTicket": {
+      "label": "Average ticket",
+      "hint": "Per sale"
+    }
+  },
+  "table": {
+    "columns": {
+      "date": "Date",
+      "folio": "Quote no.",
+      "customer": "Customer",
+      "model": "Model",
+      "payment": "Payment",
+      "bankReference": "Bank reference",
+      "subtotal": "Subtotal",
+      "iva": "VAT",
+      "total": "Total"
+    },
+    "empty": "No sales recorded",
+    "unspecified": "Unspecified"
+  },
+  "payments": {
+    "transfer": "Bank transfer",
+    "cash": "Cash",
+    "card": "Card",
+    "other": "Other"
+  }
+}

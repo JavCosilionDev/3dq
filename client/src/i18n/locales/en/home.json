@@ -1,0 +1,33 @@
+{
+  "welcome": "Welcome to QMaticFDM - Your 3D Print Quoting Tool",
+  "loading": "Loading data...",
+  "errors": {
+    "loadFailed": "Failed to load data. Please try again later."
+  },
+  "cards": {
+    "quotes": {
+      "title": "Quotes",
+      "description": "Manage your quotes and create new ones"
+    },
+    "filaments": {
+      "title": "Filaments",
+      "description": "View and manage your filament inventory"
+    },
+    "printers": {
+      "title": "Printers",
+      "description": "Configure your 3D printers"
+    },
+    "hardware": {
+      "title": "Hardware",
+      "description": "Manage additional hardware components"
+    },
+    "quickCost": {
+      "title": "Quick Cost",
+      "description": "Generate quick cost estimates"
+    },
+    "settings": {
+      "title": "Settings",
+      "description": "Configure application settings"
+    }
+  }
+}

@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const { LABELS } = require('./labels');
+const { getLabels } = require('./labels');
 const { formatDate } = require('./dates');
 const { formatDuration } = require('./duration');
 const { formatMoney, formatGrams } = require('./money');
@@ -74,11 +74,11 @@ function renderProductRows(products, currencySymbol, decimals) {
   }).join('');
 }
 
-function renderConceptRows(document, items) {
+function renderConceptRows(document, items, labels) {
   const rows = [];
 
   if (document.duracion_minutos > 0) {
-    rows.push(`<tr><td class="description-cell" data-fit>${LABELS.duration}: ${formatDuration(document.duracion_minutos)}</td></tr>`);
+    rows.push(`<tr><td class="description-cell" data-fit>${labels.duration}: ${formatDuration(document.duracion_minutos)}</td></tr>`);
   }
 
   for (const item of items) {
@@ -88,7 +88,7 @@ function renderConceptRows(document, items) {
         ? `<span class="color-dot" style="background:${safeColor(item.color_hex)}"></span>`
         : '';
       const purge = item.purge_grams > 0
-        ? ` <span class="purge">· purga ${formatGrams(item.purge_grams)}</span>`
+        ? ` <span class="purge">· ${labels.purge} ${formatGrams(item.purge_grams)}</span>`
         : '';
 
       rows.push(`<tr><td class="description-cell" data-fit><div class="concept">${dot}<span>${escapeHtml(item.material)}${colorLabel}: ${formatGrams(item.gramos)}</span>${purge}</div></td></tr>`);
@@ -100,25 +100,26 @@ function renderConceptRows(document, items) {
   return rows.join('');
 }
 
-function renderTotals(totalData, document, currencySymbol, decimals) {
+function renderTotals(totalData, document, currencySymbol, decimals, labels) {
   const rows = [];
   const discountLabel = totalData.discountPercent > 0
-    ? `${LABELS.discount} (${totalData.discountPercent}%)`
-    : LABELS.discount;
+    ? `${labels.discount} (${totalData.discountPercent}%)`
+    : labels.discount;
+  const subtotalLabel = totalData.includesTax ? labels.subtotalWithTax : labels.subtotal;
 
-  rows.push([totalData.subtotalLabel, formatMoney(totalData.subtotal, currencySymbol, decimals)]);
+  rows.push([subtotalLabel, formatMoney(totalData.subtotal, currencySymbol, decimals)]);
 
   if (totalData.showDiscount) {
     rows.push([discountLabel, `-${formatMoney(totalData.discount, currencySymbol, decimals)}`]);
   }
   if (totalData.showNet) {
-    rows.push([LABELS.subtotalAfterDiscount, formatMoney(totalData.net, currencySymbol, decimals)]);
+    rows.push([labels.subtotalAfterDiscount, formatMoney(totalData.net, currencySymbol, decimals)]);
   }
   if (totalData.showTax) {
-    rows.push([`${LABELS.tax} (${totalData.taxPercent}%)`, formatMoney(totalData.tax, currencySymbol, decimals)]);
+    rows.push([`${labels.tax} (${totalData.taxPercent}%)`, formatMoney(totalData.tax, currencySymbol, decimals)]);
   }
   if (totalData.showShipping) {
-    rows.push([LABELS.shipping, formatMoney(totalData.shipping, currencySymbol, decimals)]);
+    rows.push([labels.shipping, formatMoney(totalData.shipping, currencySymbol, decimals)]);
   }
 
   const body = rows.map(([label, value]) => `
@@ -132,7 +133,7 @@ function renderTotals(totalData, document, currencySymbol, decimals) {
     <div class="totals">
       ${body}
       <div class="total-row total-final">
-        <span class="total-label">${LABELS.total}:</span>
+        <span class="total-label">${labels.total}:</span>
         <span class="total-value">${formatMoney(totalData.total, currencySymbol, decimals)}</span>
       </div>
     </div>
@@ -140,7 +141,8 @@ function renderTotals(totalData, document, currencySymbol, decimals) {
 }
 
 function renderHtml(document, totalData, settings) {
-  const brandName = settings.pdf_brand_name || settings.company_name || LABELS.brand;
+  const labels = getLabels(settings.pdf_language);
+  const brandName = settings.pdf_brand_name || settings.company_name || labels.brand;
   const brandUrl = settings.pdf_brand_url || 'imprematica.com';
   const currencySymbol = settings.currency_symbol || '$';
   const decimals = document.precios_incluyen_iva ? 2 : 0;
@@ -151,17 +153,18 @@ function renderHtml(document, totalData, settings) {
   const visibleItems = document.items.filter((item) => item.visible !== false);
   const products = visibleItems.filter((item) => item.tipo === 'producto');
   const hasProducts = products.length > 0;
-  const model = document.regalo && !document.modelo_base.toLowerCase().includes('regalo')
-    ? `${document.modelo_base} + regalo`
+  const baseModel = document.modelo_base.toLowerCase();
+  const model = document.regalo && !baseModel.includes('regalo') && !baseModel.includes('gift')
+    ? `${document.modelo_base} + ${labels.gift}`
     : document.modelo_base;
   const tableHeader = hasProducts
-    ? `<thead><tr><th>${LABELS.description}</th><th class="price-cell">${LABELS.price}</th></tr></thead>`
-    : `<thead><tr><th>${LABELS.description}</th></tr></thead>`;
+    ? `<thead><tr><th>${labels.description}</th><th class="price-cell">${labels.price}</th></tr></thead>`
+    : `<thead><tr><th>${labels.description}</th></tr></thead>`;
   const tableBody = hasProducts
     ? renderProductRows(products, currencySymbol, decimals)
-    : renderConceptRows(document, visibleItems);
+    : renderConceptRows(document, visibleItems, labels);
   const shippingNote = document.envio?.monto > 0
-    ? (document.envio.nota_entrega || settings.pdf_shipping_note || LABELS.shippingNote)
+    ? (document.envio.nota_entrega || settings.pdf_shipping_note || labels.shippingNote)
     : null;
   const notes = document.notas.length > 0
     ? `<div class="notes">${document.notas.map((note) => `<div>${escapeHtml(note)}</div>`).join('')}</div>`
@@ -172,7 +175,7 @@ function renderHtml(document, totalData, settings) {
     : '';
 
   return `<!DOCTYPE html>
-<html lang="es-MX">
+<html lang="${settings.pdf_language === 'en' ? 'en' : 'es-MX'}">
 <head>
   <meta charset="utf-8">
   <title>${escapeHtml(brandName)} - ${escapeHtml(document.folio_salida)}</title>
@@ -323,13 +326,13 @@ function renderHtml(document, totalData, settings) {
       <div class="site">${escapeHtml(brandUrl)}</div>
     </div>
     <h1 class="brand">${escapeHtml(brandName)}</h1>
-    <div class="print-number">${LABELS.printNumber}: ${escapeHtml(document.folio_salida)}</div>
+    <div class="print-number">${labels.printNumber}: ${escapeHtml(document.folio_salida)}</div>
     <div class="rule"></div>
     <div class="meta">
-      <div>${LABELS.client}: <b>${escapeHtml(document.cliente)}</b></div>
-      <div class="right">${LABELS.date}: <b>${formatDate(document.fecha_emision)}</b></div>
-      <div class="model" data-fit>${LABELS.model}: <b>${escapeHtml(model)}</b></div>
-      <div class="right">${LABELS.quantity}: <b>${document.cantidad}</b></div>
+      <div>${labels.client}: <b>${escapeHtml(document.cliente)}</b></div>
+      <div class="right">${labels.date}: <b>${formatDate(document.fecha_emision)}</b></div>
+      <div class="model" data-fit>${labels.model}: <b>${escapeHtml(model)}</b></div>
+      <div class="right">${labels.quantity}: <b>${document.cantidad}</b></div>
     </div>
     <div class="rule"></div>
     ${productPhoto}
@@ -337,7 +340,7 @@ function renderHtml(document, totalData, settings) {
       ${tableHeader}
       <tbody>${tableBody}</tbody>
     </table>
-    ${renderTotals(totalData, document, currencySymbol, decimals)}
+    ${renderTotals(totalData, document, currencySymbol, decimals, labels)}
     ${shippingNote ? `<div class="shipping-note"><b>${escapeHtml(shippingNote.split(':')[0])}:</b>${escapeHtml(shippingNote.includes(':') ? shippingNote.slice(shippingNote.indexOf(':') + 1) : '')}</div>` : ''}
     ${notes}
   </div>
@@ -346,7 +349,8 @@ function renderHtml(document, totalData, settings) {
 }
 
 function renderImageHtml(document, totalData, settings) {
-  const brandName = settings.pdf_brand_name || settings.company_name || LABELS.brand;
+  const labels = getLabels(settings.pdf_language);
+  const brandName = settings.pdf_brand_name || settings.company_name || labels.brand;
   const brandUrl = settings.pdf_brand_url || 'imprematica.com';
   const currencySymbol = settings.currency_symbol || '$';
   const decimals = document.precios_incluyen_iva ? 2 : 0;
@@ -357,8 +361,9 @@ function renderImageHtml(document, totalData, settings) {
   const visibleItems = document.items.filter((item) => item.visible !== false);
   const primary = primaryImage(document);
   const photo = imageSource(primary);
-  const model = document.regalo && !document.modelo_base.toLowerCase().includes('regalo')
-    ? `${document.modelo_base} + regalo`
+  const baseModel = document.modelo_base.toLowerCase();
+  const model = document.regalo && !baseModel.includes('regalo') && !baseModel.includes('gift')
+    ? `${document.modelo_base} + ${labels.gift}`
     : document.modelo_base;
 
   const conceptRows = visibleItems.map((item) => {
@@ -366,7 +371,7 @@ function renderImageHtml(document, totalData, settings) {
       const dot = `<span class="dot" style="background:${safeColor(item.color_hex)}"></span>`;
       const name = [item.material, item.color].filter(Boolean).join(' · ');
       const purge = item.purge_grams > 0
-        ? `<span class="muted">purga ${formatGrams(item.purge_grams)}</span>`
+        ? `<span class="muted">${labels.purge} ${formatGrams(item.purge_grams)}</span>`
         : '';
       return `
         <div class="line">
@@ -397,15 +402,16 @@ function renderImageHtml(document, totalData, settings) {
   }).join('');
 
   const discountLabel = totalData.discountPercent > 0
-    ? `${LABELS.discount} (${totalData.discountPercent}%)`
-    : LABELS.discount;
+    ? `${labels.discount} (${totalData.discountPercent}%)`
+    : labels.discount;
+  const subtotalLabel = totalData.includesTax ? labels.subtotalWithTax : labels.subtotal;
 
   const totalRows = [
-    [totalData.subtotalLabel, formatMoney(totalData.subtotal, currencySymbol, decimals)],
+    [subtotalLabel, formatMoney(totalData.subtotal, currencySymbol, decimals)],
     ...(totalData.showDiscount ? [[discountLabel, `-${formatMoney(totalData.discount, currencySymbol, decimals)}`]] : []),
-    ...(totalData.showNet ? [[LABELS.subtotalAfterDiscount, formatMoney(totalData.net, currencySymbol, decimals)]] : []),
-    ...(totalData.showTax ? [[`${LABELS.tax} (${totalData.taxPercent}%)`, formatMoney(totalData.tax, currencySymbol, decimals)]] : []),
-    ...(totalData.showShipping ? [[LABELS.shipping, formatMoney(totalData.shipping, currencySymbol, decimals)]] : []),
+    ...(totalData.showNet ? [[labels.subtotalAfterDiscount, formatMoney(totalData.net, currencySymbol, decimals)]] : []),
+    ...(totalData.showTax ? [[`${labels.tax} (${totalData.taxPercent}%)`, formatMoney(totalData.tax, currencySymbol, decimals)]] : []),
+    ...(totalData.showShipping ? [[labels.shipping, formatMoney(totalData.shipping, currencySymbol, decimals)]] : []),
   ].map(([label, value]) => `
     <div class="total-row">
       <span>${escapeHtml(label)}</span>
@@ -414,11 +420,11 @@ function renderImageHtml(document, totalData, settings) {
   `).join('');
 
   const duration = document.duracion_minutos > 0
-    ? `<span class="chip">${LABELS.duration}: ${formatDuration(document.duracion_minutos)}</span>`
+    ? `<span class="chip">${labels.duration}: ${formatDuration(document.duracion_minutos)}</span>`
     : '';
 
   return `<!DOCTYPE html>
-<html lang="es-MX">
+<html lang="${settings.pdf_language === 'en' ? 'en' : 'es-MX'}">
 <head>
   <meta charset="utf-8">
   <title>${escapeHtml(brandName)} - ${escapeHtml(document.folio_salida)}</title>
@@ -582,7 +588,7 @@ function renderImageHtml(document, totalData, settings) {
         </div>
       </div>
       <div class="folio">
-        <div class="label">${LABELS.printNumber}</div>
+        <div class="label">${labels.printNumber}</div>
         <div class="value">${escapeHtml(document.folio_salida)}</div>
         <div class="date">${formatDate(document.fecha_emision)}</div>
       </div>
@@ -590,18 +596,18 @@ function renderImageHtml(document, totalData, settings) {
     ${photo ? `<div class="hero"><img src="${photo}" alt="${escapeHtml(primary.alt || document.modelo_base)}"></div>` : ''}
     <div class="card-body">
       <div class="meta-grid">
-        <div class="meta-item"><span>${LABELS.client}</span><b>${escapeHtml(document.cliente)}</b></div>
-        <div class="meta-item"><span>${LABELS.quantity}</span><b>${document.cantidad}</b></div>
-        <div class="meta-item"><span>${LABELS.model}</span><b>${escapeHtml(model)}</b></div>
-        <div class="meta-item"><span>${LABELS.date}</span><b>${formatDate(document.fecha_emision)}</b></div>
+        <div class="meta-item"><span>${labels.client}</span><b>${escapeHtml(document.cliente)}</b></div>
+        <div class="meta-item"><span>${labels.quantity}</span><b>${document.cantidad}</b></div>
+        <div class="meta-item"><span>${labels.model}</span><b>${escapeHtml(model)}</b></div>
+        <div class="meta-item"><span>${labels.date}</span><b>${formatDate(document.fecha_emision)}</b></div>
       </div>
       ${duration ? `<div class="chips">${duration}</div>` : ''}
-      <div class="section-title">${LABELS.description}</div>
+      <div class="section-title">${labels.description}</div>
       <div class="lines">${conceptRows}</div>
       <div class="totals">
         ${totalRows}
         <div class="total-final">
-          <span>${LABELS.total}</span>
+          <span>${labels.total}</span>
           <b>${formatMoney(totalData.total, currencySymbol, decimals)}</b>
         </div>
       </div>

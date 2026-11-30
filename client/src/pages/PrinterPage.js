@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useContext } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Box,
   Button,
@@ -37,6 +38,7 @@ import {
 import SettingsContext from '../context/SettingsContext';
 
 function PrinterPage() {
+  const { t } = useTranslation('printers');
   const [printers, setPrinters] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -44,15 +46,15 @@ function PrinterPage() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [currentPrinter, setCurrentPrinter] = useState(null);
   const [tabValue, setTabValue] = useState(0);
-  
+
   // Sorting state
   const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
-  
+
   // Filtering state
   const [filterConfig, setFilterConfig] = useState({});
   const [filterAnchorEl, setFilterAnchorEl] = useState(null);
   const [currentFilterColumn, setCurrentFilterColumn] = useState(null);
-  
+
   const { settings } = useContext(SettingsContext);
 
   // Form state
@@ -73,7 +75,7 @@ function PrinterPage() {
       try {
         const response = await fetch('/api/printers');
         if (!response.ok) {
-          throw new Error('Failed to fetch printers');
+          throw new Error(t('errors.fetch'));
         }
         const data = await response.json();
         setPrinters(data);
@@ -140,7 +142,7 @@ function PrinterPage() {
       const price = name === 'price' ? parseFloat(value) || 0 : parseFloat(formData.price) || 0;
       const depreciationTime = name === 'depreciation_time' ? parseFloat(value) || 0 : parseFloat(formData.depreciation_time) || 0;
       const serviceCost = name === 'service_cost' ? parseFloat(value) || 0 : parseFloat(formData.service_cost) || 0;
-      
+
       if (depreciationTime > 0) {
         const depreciationPerHour = (price + serviceCost) / depreciationTime;
         setFormData(prev => ({ ...prev, depreciation_per_hour: depreciationPerHour.toFixed(2) }));
@@ -151,12 +153,12 @@ function PrinterPage() {
   // Handle form submission
   const handleSubmit = async () => {
     try {
-      const url = currentPrinter 
-        ? `/api/printers/${currentPrinter.id}` 
+      const url = currentPrinter
+        ? `/api/printers/${currentPrinter.id}`
         : '/api/printers';
-      
+
       const method = currentPrinter ? 'PUT' : 'POST';
-      
+
       const response = await fetch(url, {
         method,
         headers: {
@@ -164,13 +166,13 @@ function PrinterPage() {
         },
         body: JSON.stringify(formData),
       });
-      
+
       if (!response.ok) {
-        throw new Error(`Failed to ${currentPrinter ? 'update' : 'create'} printer`);
+        throw new Error(t(currentPrinter ? 'errors.update' : 'errors.create'));
       }
-      
+
       const data = await response.json();
-      
+
       if (currentPrinter) {
         // Update printer in list
         setPrinters(printers.map(p => p.id === data.id ? data : p));
@@ -178,7 +180,7 @@ function PrinterPage() {
         // Add new printer to list
         setPrinters([data, ...printers]);
       }
-      
+
       handleCloseDialog();
     } catch (error) {
       console.error('Error saving printer:', error);
@@ -201,17 +203,17 @@ function PrinterPage() {
   // Handle printer deletion
   const handleDeletePrinter = async () => {
     if (!currentPrinter) return;
-    
+
     try {
       const response = await fetch(`/api/printers/${currentPrinter.id}`, {
         method: 'DELETE',
       });
-      
+
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to delete printer');
+        throw new Error(errorData.error || t('errors.delete'));
       }
-      
+
       // Remove deleted printer from the list
       setPrinters(printers.filter(p => p.id !== currentPrinter.id));
       handleCloseDeleteDialog();
@@ -228,13 +230,13 @@ function PrinterPage() {
       const response = await fetch(`/api/printers/${printer.id}/toggle-status`, {
         method: 'PATCH',
       });
-      
+
       if (!response.ok) {
-        throw new Error('Failed to update printer status');
+        throw new Error(t('errors.toggleStatus'));
       }
-      
+
       const updatedPrinter = await response.json();
-      
+
       // Update printer in list
       setPrinters(printers.map(p => p.id === updatedPrinter.id ? updatedPrinter : p));
     } catch (error) {
@@ -246,7 +248,7 @@ function PrinterPage() {
   if (loading) {
     return (
       <Box sx={{ p: 3 }}>
-        <Typography>Loading printers...</Typography>
+        <Typography>{t('loading')}</Typography>
       </Box>
     );
   }
@@ -254,7 +256,7 @@ function PrinterPage() {
   if (error) {
     return (
       <Box sx={{ p: 3 }}>
-        <Typography color="error">Error: {error}</Typography>
+        <Typography color="error">{t('error', { message: error })}</Typography>
       </Box>
     );
   }
@@ -270,7 +272,7 @@ function PrinterPage() {
           }
           return parseFloat(b[sortConfig.key]) - parseFloat(a[sortConfig.key]);
         }
-        
+
         // Handle string fields
         if (a[sortConfig.key] < b[sortConfig.key]) {
           return sortConfig.direction === 'asc' ? -1 : 1;
@@ -283,7 +285,7 @@ function PrinterPage() {
     }
     return data;
   };
-  
+
   // Request sort handler
   const requestSort = (key) => {
     let direction = 'asc';
@@ -292,17 +294,17 @@ function PrinterPage() {
     }
     setSortConfig({ key, direction });
   };
-  
+
   // Filter handlers
   const handleFilterClick = (event, column) => {
     setCurrentFilterColumn(column);
     setFilterAnchorEl(event.currentTarget);
   };
-  
+
   const handleFilterClose = () => {
     setFilterAnchorEl(null);
   };
-  
+
   const handleFilterChange = (event) => {
     const { value } = event.target;
     setFilterConfig(prev => ({
@@ -310,7 +312,7 @@ function PrinterPage() {
       [currentFilterColumn]: value
     }));
   };
-  
+
   const handleFilterClear = () => {
     setFilterConfig(prev => {
       const newConfig = { ...prev };
@@ -319,44 +321,55 @@ function PrinterPage() {
     });
     handleFilterClose();
   };
-  
+
   // Filter printers based on active tab and filter config
   const filteredPrinters = printers.filter(printer => {
     // First filter by tab (active/archived)
     if (tabValue === 0 && printer.status !== 'Active') return false;
     if (tabValue === 1 && printer.status !== 'Archived') return false;
-    
+
     // Then apply column filters
     return Object.entries(filterConfig).every(([key, value]) => {
       if (!value) return true;
-      
+
       const itemValue = String(printer[key]).toLowerCase();
       return itemValue.includes(value.toLowerCase());
     });
   });
-  
+
   // Apply sorting to filtered data
   const sortedPrinters = sortedData(filteredPrinters);
+
+  // Map API column keys to translated table header labels
+  const columnLabels = {
+    name: t('table.name'),
+    material_diameter: t('table.materialDiameter'),
+    price: t('table.price'),
+    depreciation_time: t('table.depreciationTime'),
+    service_cost: t('table.serviceCost'),
+    power_usage: t('table.powerUsage'),
+    depreciation_per_hour: t('table.depreciationPerHour')
+  };
 
   return (
     <Box>
       <Box sx={{ mb: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <Typography variant="h4" component="h1">
-          Printer Management
+          {t('title')}
         </Typography>
         <Button
           variant="contained"
           startIcon={<AddIcon />}
           onClick={handleAddPrinter}
         >
-          Add Printer
+          {t('addPrinter')}
         </Button>
       </Box>
 
       <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 2 }}>
         <Tabs value={tabValue} onChange={handleTabChange}>
-          <Tab label="Active" />
-          <Tab label="Archived" />
+          <Tab label={t('tabs.active')} />
+          <Tab label={t('tabs.archived')} />
         </Tabs>
       </Box>
 
@@ -364,9 +377,9 @@ function PrinterPage() {
         <Card sx={{ mb: 4, backgroundColor: 'background.paper' }}>
           <CardContent>
             <Typography variant="h6" align="center" sx={{ py: 4 }}>
-              {tabValue === 0 
-                ? 'No active printers found. Add a printer to get started.' 
-                : 'No archived printers found.'}
+              {tabValue === 0
+                ? t('empty.active')
+                : t('empty.archived')}
             </Typography>
             {tabValue === 0 && (
               <Box sx={{ display: 'flex', justifyContent: 'center' }}>
@@ -375,7 +388,7 @@ function PrinterPage() {
                   startIcon={<AddIcon />}
                   onClick={handleAddPrinter}
                 >
-                  Add Printer
+                  {t('addPrinter')}
                 </Button>
               </Box>
             )}
@@ -389,7 +402,7 @@ function PrinterPage() {
                 <TableCell>
                   <Box sx={{ display: 'flex', alignItems: 'center' }}>
                     <Box sx={{ cursor: 'pointer' }} onClick={() => requestSort('name')}>
-                      Name
+                      {t('table.name')}
                       {sortConfig.key === 'name' && (
                         sortConfig.direction === 'asc' ? <ArrowUpIcon fontSize="small" /> : <ArrowDownIcon fontSize="small" />
                       )}
@@ -402,7 +415,7 @@ function PrinterPage() {
                 <TableCell>
                   <Box sx={{ display: 'flex', alignItems: 'center' }}>
                     <Box sx={{ cursor: 'pointer' }} onClick={() => requestSort('material_diameter')}>
-                      Material Diameter
+                      {t('table.materialDiameter')}
                       {sortConfig.key === 'material_diameter' && (
                         sortConfig.direction === 'asc' ? <ArrowUpIcon fontSize="small" /> : <ArrowDownIcon fontSize="small" />
                       )}
@@ -415,7 +428,7 @@ function PrinterPage() {
                 <TableCell>
                   <Box sx={{ display: 'flex', alignItems: 'center' }}>
                     <Box sx={{ cursor: 'pointer' }} onClick={() => requestSort('price')}>
-                      Price
+                      {t('table.price')}
                       {sortConfig.key === 'price' && (
                         sortConfig.direction === 'asc' ? <ArrowUpIcon fontSize="small" /> : <ArrowDownIcon fontSize="small" />
                       )}
@@ -428,7 +441,7 @@ function PrinterPage() {
                 <TableCell>
                   <Box sx={{ display: 'flex', alignItems: 'center' }}>
                     <Box sx={{ cursor: 'pointer' }} onClick={() => requestSort('depreciation_time')}>
-                      Depreciation Time
+                      {t('table.depreciationTime')}
                       {sortConfig.key === 'depreciation_time' && (
                         sortConfig.direction === 'asc' ? <ArrowUpIcon fontSize="small" /> : <ArrowDownIcon fontSize="small" />
                       )}
@@ -441,7 +454,7 @@ function PrinterPage() {
                 <TableCell>
                   <Box sx={{ display: 'flex', alignItems: 'center' }}>
                     <Box sx={{ cursor: 'pointer' }} onClick={() => requestSort('service_cost')}>
-                      Service Cost
+                      {t('table.serviceCost')}
                       {sortConfig.key === 'service_cost' && (
                         sortConfig.direction === 'asc' ? <ArrowUpIcon fontSize="small" /> : <ArrowDownIcon fontSize="small" />
                       )}
@@ -454,7 +467,7 @@ function PrinterPage() {
                 <TableCell>
                   <Box sx={{ display: 'flex', alignItems: 'center' }}>
                     <Box sx={{ cursor: 'pointer' }} onClick={() => requestSort('power_usage')}>
-                      Power Usage
+                      {t('table.powerUsage')}
                       {sortConfig.key === 'power_usage' && (
                         sortConfig.direction === 'asc' ? <ArrowUpIcon fontSize="small" /> : <ArrowDownIcon fontSize="small" />
                       )}
@@ -467,7 +480,7 @@ function PrinterPage() {
                 <TableCell>
                   <Box sx={{ display: 'flex', alignItems: 'center' }}>
                     <Box sx={{ cursor: 'pointer' }} onClick={() => requestSort('depreciation_per_hour')}>
-                      Depr./Hour
+                      {t('table.depreciationPerHour')}
                       {sortConfig.key === 'depreciation_per_hour' && (
                         sortConfig.direction === 'asc' ? <ArrowUpIcon fontSize="small" /> : <ArrowDownIcon fontSize="small" />
                       )}
@@ -477,7 +490,7 @@ function PrinterPage() {
                     </IconButton>
                   </Box>
                 </TableCell>
-                <TableCell align="center">Actions</TableCell>
+                <TableCell align="center">{t('table.actions')}</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -486,18 +499,18 @@ function PrinterPage() {
                   <TableCell sx={{ maxWidth: { xs: '80px', sm: '200px' }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {printer.name}
                   </TableCell>
-                  <TableCell>{printer.material_diameter} mm</TableCell>
+                  <TableCell>{t('values.millimeters', { value: printer.material_diameter })}</TableCell>
                   <TableCell>{settings.currency_symbol}{Number(printer.price).toFixed(2)}</TableCell>
-                  <TableCell>{printer.depreciation_time} hrs</TableCell>
+                  <TableCell>{t('values.hours', { value: printer.depreciation_time })}</TableCell>
                   <TableCell>{settings.currency_symbol}{Number(printer.service_cost).toFixed(2)}</TableCell>
-                  <TableCell>{printer.power_usage} W</TableCell>
+                  <TableCell>{t('values.watts', { value: printer.power_usage })}</TableCell>
                   <TableCell>{settings.currency_symbol}{Number(printer.depreciation_per_hour).toFixed(2)}</TableCell>
                   <TableCell align="center" sx={{ whiteSpace: 'nowrap' }}>
                     <IconButton
                       color="primary"
                       size="small"
                       onClick={() => handleEditPrinter(printer)}
-                      title="Edit Printer"
+                      title={t('actions.edit')}
                     >
                       <EditIcon />
                     </IconButton>
@@ -505,7 +518,7 @@ function PrinterPage() {
                       color="primary"
                       size="small"
                       onClick={() => handleToggleArchive(printer)}
-                      title={printer.status === 'Active' ? 'Archive Printer' : 'Unarchive Printer'}
+                      title={printer.status === 'Active' ? t('actions.archive') : t('actions.unarchive')}
                     >
                       {printer.status === 'Active' ? <ArchiveIcon /> : <UnarchiveIcon />}
                     </IconButton>
@@ -513,7 +526,7 @@ function PrinterPage() {
                       color="error"
                       size="small"
                       onClick={() => handleDeleteClick(printer)}
-                      title="Delete Printer"
+                      title={t('actions.delete')}
                     >
                       <DeleteIcon />
                     </IconButton>
@@ -527,38 +540,38 @@ function PrinterPage() {
 
       {/* Add/Edit Printer Dialog */}
       <Dialog open={dialogOpen} onClose={handleCloseDialog} maxWidth="md" fullWidth>
-        <DialogTitle>{currentPrinter ? 'Edit Printer' : 'Add New Printer'}</DialogTitle>
+        <DialogTitle>{currentPrinter ? t('dialog.editTitle') : t('dialog.addTitle')}</DialogTitle>
         <DialogContent>
           <Grid container spacing={2} sx={{ mt: 1 }}>
             <Grid item xs={12} sm={6}>
               <TextField
                 name="name"
-                label="Name"
+                label={t('dialog.name')}
                 value={formData.name}
                 onChange={handleInputChange}
                 fullWidth
                 required
-                placeholder="e.g., Prusa MK3S+, Bambu X1C"
+                placeholder={t('dialog.namePlaceholder')}
               />
             </Grid>
             <Grid item xs={12} sm={6}>
               <TextField
                 name="material_diameter"
-                label="Material Diameter"
+                label={t('dialog.materialDiameter')}
                 type="number"
                 value={formData.material_diameter}
                 onChange={handleInputChange}
                 fullWidth
                 required
                 InputProps={{
-                  endAdornment: <InputAdornment position="end">mm</InputAdornment>,
+                  endAdornment: <InputAdornment position="end">{t('units.mm')}</InputAdornment>,
                 }}
               />
             </Grid>
             <Grid item xs={12} sm={6}>
               <TextField
                 name="price"
-                label="Printer Price"
+                label={t('dialog.price')}
                 type="number"
                 value={formData.price}
                 onChange={handleInputChange}
@@ -572,21 +585,21 @@ function PrinterPage() {
             <Grid item xs={12} sm={6}>
               <TextField
                 name="depreciation_time"
-                label="Depreciation Time"
+                label={t('dialog.depreciationTime')}
                 type="number"
                 value={formData.depreciation_time}
                 onChange={handleInputChange}
                 fullWidth
                 required
                 InputProps={{
-                  endAdornment: <InputAdornment position="end">hrs</InputAdornment>,
+                  endAdornment: <InputAdornment position="end">{t('units.hours')}</InputAdornment>,
                 }}
               />
             </Grid>
             <Grid item xs={12} sm={6}>
               <TextField
                 name="service_cost"
-                label="Service Cost"
+                label={t('dialog.serviceCost')}
                 type="number"
                 value={formData.service_cost}
                 onChange={handleInputChange}
@@ -600,22 +613,22 @@ function PrinterPage() {
             <Grid item xs={12} sm={6}>
               <TextField
                 name="power_usage"
-                label="Power Usage"
+                label={t('dialog.powerUsage')}
                 type="number"
                 value={formData.power_usage}
                 onChange={handleInputChange}
                 fullWidth
                 required
                 InputProps={{
-                  endAdornment: <InputAdornment position="end">W</InputAdornment>,
+                  endAdornment: <InputAdornment position="end">{t('units.watts')}</InputAdornment>,
                 }}
-                helperText="Average power consumption in watts while printing"
+                helperText={t('dialog.powerUsageHelper')}
               />
             </Grid>
             <Grid item xs={12} sm={6}>
               <TextField
                 name="depreciation_per_hour"
-                label="Depreciation per Hour"
+                label={t('dialog.depreciationPerHour')}
                 type="number"
                 value={formData.depreciation_per_hour}
                 onChange={handleInputChange}
@@ -629,8 +642,8 @@ function PrinterPage() {
           </Grid>
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleCloseDialog}>Cancel</Button>
-          <Button onClick={handleSubmit} variant="contained">Save</Button>
+          <Button onClick={handleCloseDialog}>{t('dialog.cancel')}</Button>
+          <Button onClick={handleSubmit} variant="contained">{t('dialog.save')}</Button>
         </DialogActions>
       </Dialog>
 
@@ -639,18 +652,18 @@ function PrinterPage() {
         open={deleteDialogOpen}
         onClose={handleCloseDeleteDialog}
       >
-        <DialogTitle>Delete Printer</DialogTitle>
+        <DialogTitle>{t('deleteDialog.title')}</DialogTitle>
         <DialogContent>
           <Typography>
-            Are you sure you want to delete the printer "{currentPrinter?.name}"? This action cannot be undone.
+            {t('deleteDialog.message', { name: currentPrinter?.name })}
           </Typography>
           <Typography sx={{ mt: 2, color: 'warning.main' }}>
-            Note: You cannot delete a printer that is used in any quotes. Consider archiving it instead.
+            {t('deleteDialog.note')}
           </Typography>
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleCloseDeleteDialog}>Cancel</Button>
-          <Button onClick={handleDeletePrinter} color="error">Delete</Button>
+          <Button onClick={handleCloseDeleteDialog}>{t('deleteDialog.cancel')}</Button>
+          <Button onClick={handleDeletePrinter} color="error">{t('deleteDialog.delete')}</Button>
         </DialogActions>
       </Dialog>
 
@@ -666,7 +679,7 @@ function PrinterPage() {
       >
         <Box sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1, minWidth: 200 }}>
           <TextField
-            label={`Filter by ${currentFilterColumn}`}
+            label={t('filter.label', { column: columnLabels[currentFilterColumn] || currentFilterColumn })}
             value={filterConfig[currentFilterColumn] || ''}
             onChange={handleFilterChange}
             variant="outlined"
@@ -675,10 +688,10 @@ function PrinterPage() {
           />
           <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
             <Button size="small" onClick={handleFilterClear} color="error">
-              Clear
+              {t('filter.clear')}
             </Button>
             <Button size="small" onClick={handleFilterClose} variant="contained">
-              Apply
+              {t('filter.apply')}
             </Button>
           </Box>
         </Box>

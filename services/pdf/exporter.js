@@ -105,6 +105,8 @@ function writeAtomic(filePath, contents) {
 async function exportQuotePdf(db, quoteId, inputDocument = null) {
   const settings = getSettings(db);
   const templateVersion = settings.pdf_template_version || 'imprematica-v1';
+  const documentLocale = ['en', 'es'].includes(settings.pdf_language) ? settings.pdf_language : 'es';
+  const templateKey = `${templateVersion}-${documentLocale}`;
   const stored = inputDocument || getStoredDocument(db, quoteId) || buildDocument(db, quoteId);
   const { document, totals } = normalizeDocument({
     ...stored,
@@ -118,7 +120,7 @@ async function exportQuotePdf(db, quoteId, inputDocument = null) {
 
   ensureDirectories();
 
-  const payloadHash = hashPayload(document, templateVersion);
+  const payloadHash = hashPayload(document, templateKey);
   const currentPath = path.join(CURRENT_DIR, filename);
   const latest = db.prepare(`
     SELECT * FROM quote_pdf_exports
@@ -145,7 +147,8 @@ async function exportQuotePdf(db, quoteId, inputDocument = null) {
   const audit = {
     document,
     totals,
-    template_version: templateVersion,
+    template_version: templateKey,
+    locale: documentLocale,
     payload_hash: payloadHash,
     filename,
     generated_at: new Date().toISOString(),
@@ -167,7 +170,7 @@ async function exportQuotePdf(db, quoteId, inputDocument = null) {
     saved.document.folio_origen,
     saved.document.folio_salida,
     filename,
-    templateVersion,
+    templateKey,
     payloadHash,
     JSON.stringify(saved.document)
   );

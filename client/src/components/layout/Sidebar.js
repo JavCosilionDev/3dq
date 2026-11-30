@@ -1,5 +1,6 @@
 import React, { useContext } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { alpha } from '@mui/material/styles';
 import DynamicLogo from '../logo/DynamicLogo';
 import {
@@ -37,53 +38,54 @@ function Sidebar() {
   const location = useLocation();
   const { settings } = useContext(SettingsContext);
   const { open, toggleSidebar } = useContext(SidebarContext);
+  const { t } = useTranslation('nav');
   const theme = useTheme();
   const isSmallScreen = useMediaQuery(theme.breakpoints.down('sm'));
   
   // Define sidebar menu items
   const menuItems = [
     {
-      text: 'Inicio',
+      text: t('home'),
       icon: <HomeIcon />,
       path: '/'
     },
     {
-      text: 'Costo rápido',
+      text: t('quickCost'),
       icon: <FlashOnIcon />,
       path: '/quick-cost'
     },
     {
-      text: 'Cotizaciones',
+      text: t('quotes'),
       icon: <DescriptionIcon />,
       path: '/quotes'
     },
     {
-      text: 'Ventas',
+      text: t('sales'),
       icon: <PointOfSaleIcon />,
       path: '/sales'
     },
     {
-      text: 'Análisis',
+      text: t('analytics'),
       icon: <InsightsIcon />,
       path: '/analytics'
     },
     {
-      text: 'Filamentos',
+      text: t('filaments'),
       icon: <PaletteIcon />,
       path: '/filaments'
     },
     {
-      text: 'Impresoras',
+      text: t('printers'),
       icon: <PrintIcon />,
       path: '/printers'
     },
     {
-      text: 'Hardware',
+      text: t('hardware'),
       icon: <HardwareIcon />,
       path: '/hardware'
     },
     {
-      text: 'Configuración',
+      text: t('settings'),
       icon: <SettingsIcon />,
       path: '/settings'
     }

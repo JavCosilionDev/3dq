@@ -55,6 +55,7 @@ router.post('/', (req, res) => {
       density,
       price_per_kg,
       color,
+      tone,
       link,
       status,
       spoolman_id,
@@ -62,16 +63,16 @@ router.post('/', (req, res) => {
     } = req.body;
 
     // Validate required fields
-    if (!name || !type || !diameter || !spool_weight || !spool_price || !price_per_kg || !color) {
+    if (!name || !type || !diameter || !spool_weight || !spool_price || !price_per_kg || !color || !tone) {
       return res.status(400).json({ error: 'Please provide all required fields' });
     }
 
     const stmt = db.prepare(`
       INSERT INTO filaments (
         name, type, diameter, spool_weight, spool_price, 
-        density, price_per_kg, color, link, status,
+        density, price_per_kg, color, tone, link, status,
         spoolman_id, spoolman_synced
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
     const info = stmt.run(
@@ -83,6 +84,7 @@ router.post('/', (req, res) => {
       density || null,
       price_per_kg,
       color,
+      tone,
       link || null,
       status || 'Active',
       spoolman_id || null,
@@ -110,6 +112,7 @@ router.put('/:id', (req, res) => {
       density,
       price_per_kg,
       color,
+      tone,
       link,
       status,
       spoolman_id,
@@ -117,7 +120,7 @@ router.put('/:id', (req, res) => {
     } = req.body;
 
     // Validate required fields
-    if (!name || !type || !diameter || !spool_weight || !spool_price || !price_per_kg || !color) {
+    if (!name || !type || !diameter || !spool_weight || !spool_price || !price_per_kg || !color || !tone) {
       return res.status(400).json({ error: 'Please provide all required fields' });
     }
 
@@ -148,6 +151,7 @@ router.put('/:id', (req, res) => {
         density = ?,
         price_per_kg = ?,
         color = ?,
+        tone = ?,
         link = ?,
         status = ?,
         spoolman_id = ?,
@@ -175,6 +179,7 @@ router.put('/:id', (req, res) => {
       density || null,
       price_per_kg,
       color,
+      tone,
       link || null,
       status || 'Active',
       finalSpoolmanId,
