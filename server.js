@@ -2,8 +2,8 @@ const express = require('express');
 const path = require('path');
 const cors = require('cors');
 const morgan = require('morgan');
-const Database = require('better-sqlite3');
 const fs = require('fs');
+const { openDatabase, hasTable, countUserTables } = require('./utils/database');
 const MigrationManager = require('./utils/migration-manager');
 require('dotenv').config();
 
@@ -20,7 +20,6 @@ app.use(morgan('dev'));
 const CONFIG_DIR = process.env.CONFIG_DIR || path.join(__dirname, 'config');
 const QUOTES_DIR = path.join(CONFIG_DIR, 'quotes');
 const dbPath = path.join(CONFIG_DIR, '3dq.sqlite');
-const dbInitPath = path.join(__dirname, 'utils', 'init-db.js');
 
 // Ensure config and quotes directories exist
 if (!fs.existsSync(CONFIG_DIR)) {
@@ -33,56 +32,92 @@ if (!fs.existsSync(QUOTES_DIR)) {
   console.log(`Created quotes directory: ${QUOTES_DIR}`);
 }
 
-// Check if database exists and has tables
-let needsInit = false;
-if (!fs.existsSync(dbPath)) {
-  console.log('Database file not found, will initialize a new one');
-  needsInit = true;
-} else {
-  // Check if tables exist
+// Inspect the database without ever deleting user data.
+function runInitScript() {
   try {
-    const db = new Database(dbPath);
-    // Try to query the settings table
-    try {
-      db.prepare('SELECT * FROM settings LIMIT 1').get();
-      console.log('Database exists and has tables');
-    } catch (error) {
-      console.log('Database exists but tables are missing, will initialize');
-      needsInit = true;
-    }
-    db.close();
-  } catch (error) {
-    console.error('Error checking database:', error);
-    needsInit = true;
-  }
-}
-
-// Initialize database if needed
-if (needsInit) {
-  console.log('Initializing database...');
-  try {
-    // Delete the database file if it exists but is corrupted
-    if (fs.existsSync(dbPath)) {
-      fs.unlinkSync(dbPath);
-    }
-    
-    // Run the initialization script
     require('./utils/init-db');
-    console.log('Database initialized successfully');
   } catch (error) {
     console.error('Failed to initialize database:', error);
-    process.exit(1); // Exit if database initialization fails
+    process.exit(1);
   }
 }
 
-// Open database connection
-const db = new Database(dbPath);
+function initializeDatabase() {
+  if (!fs.existsSync(dbPath)) {
+    console.log('Database file not found, will initialize a new one');
+    runInitScript();
+    return;
+  }
+
+  let probe;
+  try {
+    probe = openDatabase(dbPath, { readonly: true });
+  } catch (error) {
+    console.error(`Cannot open database at ${dbPath}: ${error.message}`);
+    console.error('The file was left untouched. Restore a backup or move it aside before starting.');
+    process.exit(1);
+  }
+
+  try {
+    if (hasTable(probe, 'settings')) {
+      console.log('Database exists and has tables');
+      return;
+    }
+
+    if (countUserTables(probe) > 0) {
+      console.error(`Database at ${dbPath} has tables but no "settings" table.`);
+      console.error('Refusing to modify it. Restore a backup or fix the schema manually.');
+      process.exit(1);
+    }
+
+    console.log('Database exists but is empty, will initialize');
+  } catch (error) {
+    console.error(`Cannot read database at ${dbPath}: ${error.message}`);
+    console.error('The file was left untouched. Restore a backup or move it aside before starting.');
+    process.exit(1);
+  } finally {
+    probe.close();
+  }
+
+  runInitScript();
+}
+
+initializeDatabase();
+
+// Open the application connection with the pragmas the app relies on.
+const db = openDatabase(dbPath);
+
+// Back up the database before applying schema migrations.
+const BACKUP_DIR = path.join(CONFIG_DIR, 'backups');
+const MAX_BACKUPS = 5;
+
+function backupDatabase() {
+  fs.mkdirSync(BACKUP_DIR, { recursive: true });
+  db.pragma('wal_checkpoint(TRUNCATE)');
+
+  const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
+  const target = path.join(BACKUP_DIR, `3dq-${stamp}.sqlite`);
+  fs.copyFileSync(dbPath, target);
+
+  const backups = fs.readdirSync(BACKUP_DIR)
+    .filter((name) => /^3dq-\d{14}\.sqlite$/.test(name))
+    .sort();
+  while (backups.length > MAX_BACKUPS) {
+    fs.unlinkSync(path.join(BACKUP_DIR, backups.shift()));
+  }
+
+  return target;
+}
 
 // Run database migrations
 const migrationManager = new MigrationManager(db);
 (async () => {
   try {
     console.log('Checking for database migrations...');
+    const pending = migrationManager.getPendingMigrations();
+    if (pending.length > 0) {
+      console.log(`Database backup created: ${backupDatabase()}`);
+    }
     const migrationsApplied = await migrationManager.runMigrations();
     if (migrationsApplied > 0) {
       console.log(`Applied ${migrationsApplied} database migrations`);
@@ -139,15 +174,68 @@ app.use('/api', mergeRoutes);
 app.use('/api', imageRoutes);
 app.use('/api', analyticsRoutes);
 
+// Unknown API routes must return JSON, not the SPA fallback.
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: 'Not found' });
+});
+
 // Serve static assets in production
 app.use(express.static(path.join(__dirname, 'client/build')));
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'client/build', 'index.html'));
 });
 
+// Any other unmatched request (for example a POST to an unknown path) returns JSON.
+app.use((req, res) => {
+  res.status(404).json({ error: 'Not found' });
+});
+
+// Central error handler: keeps API responses JSON and hides internal details.
+app.use((error, req, res, next) => {
+  if (res.headersSent) {
+    return next(error);
+  }
+
+  const status = error.status || error.statusCode || 500;
+  if (status >= 500) {
+    console.error(error);
+  }
+  res.status(status).json({ error: status >= 500 ? 'Server error' : error.message });
+});
+
 // Start server
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
+
+let shuttingDown = false;
+
+function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`${signal} received, shutting down`);
+
+  server.close(() => {
+    try {
+      db.close();
+      console.log('Database closed');
+    } catch (error) {
+      console.error('Error closing database:', error);
+    }
+    process.exit(0);
+  });
+
+  if (typeof server.closeIdleConnections === 'function') {
+    server.closeIdleConnections();
+  }
+
+  setTimeout(() => {
+    console.error('Forced shutdown after 10s');
+    process.exit(1);
+  }, 10000).unref();
+}
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
 
 module.exports = app;

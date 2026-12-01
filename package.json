@@ -12,6 +12,7 @@
     "dev": "concurrently \"npm run server\" \"npm run client\"",
     "build": "npm run client-build",
     "test:pdf": "node --test tests/pdf.test.js",
+    "test:db": "node --test tests/database.test.js",
     "i18n:check": "node scripts/check-i18n.js",
     "pdf:render": "node scripts/render-pdf.js",
     "docker:up": "docker compose up -d --build",
