@@ -163,27 +163,30 @@ module.exports = (db) => {
         : Number(req.body.amount);
       const amounts = saleAmounts(amount, taxRate, req.body.iva_amount);
 
-      const inserted = db.prepare(`
-        INSERT INTO sales (
-          quote_id, sale_date, amount, subtotal, iva_amount, tax_rate,
-          payment_method, bank_reference, notes, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-      `).run(
-        quote.id,
-        normalizeDate(req.body.sale_date),
-        amounts.amount,
-        amounts.subtotal,
-        amounts.iva_amount,
-        amounts.tax_rate,
-        req.body.payment_method || null,
-        req.body.bank_reference ? String(req.body.bank_reference).trim() : null,
-        req.body.notes || null
-      );
+      const saleId = db.transaction(() => {
+        const inserted = db.prepare(`
+          INSERT INTO sales (
+            quote_id, sale_date, amount, subtotal, iva_amount, tax_rate,
+            payment_method, bank_reference, notes, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+        `).run(
+          quote.id,
+          normalizeDate(req.body.sale_date),
+          amounts.amount,
+          amounts.subtotal,
+          amounts.iva_amount,
+          amounts.tax_rate,
+          req.body.payment_method || null,
+          req.body.bank_reference ? String(req.body.bank_reference).trim() : null,
+          req.body.notes || null
+        );
 
-      recalculateQuoteSaleState(db, quote.id);
+        recalculateQuoteSaleState(db, quote.id);
+        return inserted.lastInsertRowid;
+      })();
 
       res.status(201).json({
-        sale: db.prepare('SELECT * FROM sales WHERE id = ?').get(inserted.lastInsertRowid),
+        sale: db.prepare('SELECT * FROM sales WHERE id = ?').get(saleId),
         quote: db.prepare('SELECT * FROM quotes WHERE id = ?').get(quote.id),
       });
     } catch (error) {
@@ -207,33 +210,35 @@ module.exports = (db) => {
         : (req.body.amount !== undefined ? undefined : sale.iva_amount);
       const amounts = saleAmounts(amount, taxRate, providedIva);
 
-      db.prepare(`
-        UPDATE sales SET
-          sale_date = ?,
-          amount = ?,
-          subtotal = ?,
-          iva_amount = ?,
-          tax_rate = ?,
-          payment_method = ?,
-          bank_reference = ?,
-          notes = ?,
-          updated_at = CURRENT_TIMESTAMP
-        WHERE id = ?
-      `).run(
-        req.body.sale_date !== undefined ? normalizeDate(req.body.sale_date) : sale.sale_date,
-        amounts.amount,
-        amounts.subtotal,
-        amounts.iva_amount,
-        amounts.tax_rate,
-        req.body.payment_method !== undefined ? req.body.payment_method : sale.payment_method,
-        req.body.bank_reference !== undefined
-          ? (req.body.bank_reference ? String(req.body.bank_reference).trim() : null)
-          : sale.bank_reference,
-        req.body.notes !== undefined ? req.body.notes : sale.notes,
-        sale.id
-      );
+      db.transaction(() => {
+        db.prepare(`
+          UPDATE sales SET
+            sale_date = ?,
+            amount = ?,
+            subtotal = ?,
+            iva_amount = ?,
+            tax_rate = ?,
+            payment_method = ?,
+            bank_reference = ?,
+            notes = ?,
+            updated_at = CURRENT_TIMESTAMP
+          WHERE id = ?
+        `).run(
+          req.body.sale_date !== undefined ? normalizeDate(req.body.sale_date) : sale.sale_date,
+          amounts.amount,
+          amounts.subtotal,
+          amounts.iva_amount,
+          amounts.tax_rate,
+          req.body.payment_method !== undefined ? req.body.payment_method : sale.payment_method,
+          req.body.bank_reference !== undefined
+            ? (req.body.bank_reference ? String(req.body.bank_reference).trim() : null)
+            : sale.bank_reference,
+          req.body.notes !== undefined ? req.body.notes : sale.notes,
+          sale.id
+        );
 
-      recalculateQuoteSaleState(db, sale.quote_id);
+        recalculateQuoteSaleState(db, sale.quote_id);
+      })();
 
       res.json({
         sale: db.prepare('SELECT * FROM sales WHERE id = ?').get(sale.id),
@@ -251,8 +256,10 @@ module.exports = (db) => {
         throw new ValidationError('Venta no encontrada', 'sale_id', 'not_found');
       }
 
-      db.prepare('DELETE FROM sales WHERE id = ?').run(sale.id);
-      recalculateQuoteSaleState(db, sale.quote_id);
+      db.transaction(() => {
+        db.prepare('DELETE FROM sales WHERE id = ?').run(sale.id);
+        recalculateQuoteSaleState(db, sale.quote_id);
+      })();
 
       res.json({
         success: true,
@@ -271,52 +278,54 @@ module.exports = (db) => {
         throw new ValidationError('Estado no válido', 'status', 'invalid_status');
       }
 
-      if (status === 'quoted') {
-        const count = db.prepare('SELECT COUNT(*) AS count FROM sales WHERE quote_id = ?').get(quote.id);
-        if (count.count > 0) {
-          throw new ValidationError(
-            'La cotización tiene ventas registradas. Elimina las ventas para volver a cotizada.',
-            'status',
-            'quote_has_sales'
+      db.transaction(() => {
+        if (status === 'quoted') {
+          const count = db.prepare('SELECT COUNT(*) AS count FROM sales WHERE quote_id = ?').get(quote.id);
+          if (count.count > 0) {
+            throw new ValidationError(
+              'La cotización tiene ventas registradas. Elimina las ventas para volver a cotizada.',
+              'status',
+              'quote_has_sales'
+            );
+          }
+          db.prepare(`
+            UPDATE quotes
+            SET status = 'quoted', sold_at = NULL, sale_price = NULL, updated_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+          `).run(quote.id);
+        } else if (status === 'cancelled') {
+          db.prepare(`
+            UPDATE quotes
+            SET status = 'cancelled', updated_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+          `).run(quote.id);
+        } else {
+          const taxRate = taxRateForQuote(db, quote.id);
+          const amount = req.body.amount === undefined || req.body.amount === ''
+            ? Number(quote.total_cost)
+            : Number(req.body.amount);
+          const amounts = saleAmounts(amount, taxRate, req.body.iva_amount);
+
+          db.prepare(`
+            INSERT INTO sales (
+              quote_id, sale_date, amount, subtotal, iva_amount, tax_rate,
+              payment_method, bank_reference, notes, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+          `).run(
+            quote.id,
+            normalizeDate(req.body.sale_date),
+            amounts.amount,
+            amounts.subtotal,
+            amounts.iva_amount,
+            amounts.tax_rate,
+            req.body.payment_method || null,
+            req.body.bank_reference ? String(req.body.bank_reference).trim() : null,
+            req.body.notes || null
           );
+
+          recalculateQuoteSaleState(db, quote.id);
         }
-        db.prepare(`
-          UPDATE quotes
-          SET status = 'quoted', sold_at = NULL, sale_price = NULL, updated_at = CURRENT_TIMESTAMP
-          WHERE id = ?
-        `).run(quote.id);
-      } else if (status === 'cancelled') {
-        db.prepare(`
-          UPDATE quotes
-          SET status = 'cancelled', updated_at = CURRENT_TIMESTAMP
-          WHERE id = ?
-        `).run(quote.id);
-      } else {
-        const taxRate = taxRateForQuote(db, quote.id);
-        const amount = req.body.amount === undefined || req.body.amount === ''
-          ? Number(quote.total_cost)
-          : Number(req.body.amount);
-        const amounts = saleAmounts(amount, taxRate, req.body.iva_amount);
-
-        db.prepare(`
-          INSERT INTO sales (
-            quote_id, sale_date, amount, subtotal, iva_amount, tax_rate,
-            payment_method, bank_reference, notes, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-        `).run(
-          quote.id,
-          normalizeDate(req.body.sale_date),
-          amounts.amount,
-          amounts.subtotal,
-          amounts.iva_amount,
-          amounts.tax_rate,
-          req.body.payment_method || null,
-          req.body.bank_reference ? String(req.body.bank_reference).trim() : null,
-          req.body.notes || null
-        );
-
-        recalculateQuoteSaleState(db, quote.id);
-      }
+      })();
 
       res.json(db.prepare('SELECT * FROM quotes WHERE id = ?').get(quote.id));
     } catch (error) {

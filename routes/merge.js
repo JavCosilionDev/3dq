@@ -92,59 +92,67 @@ module.exports = (db) => {
         throw new ValidationError('El total objetivo no es válido', 'total_objetivo', 'invalid_number');
       }
 
-      const quoteNumber = getNextQuoteNumber(db);
-      const title = req.body.title || products.map((product) => product.texto).join(' / ');
-      const customer = req.body.customer_name || quotes[0].customer_name || 'General';
-      const date = req.body.fecha_emision || new Date().toISOString().slice(0, 10);
-      const discount = subtotal - (total - shipping);
+      const result = db.transaction(() => {
+        const quoteNumber = getNextQuoteNumber(db);
+        const title = req.body.title || products.map((product) => product.texto).join(' / ');
+        const customer = req.body.customer_name || quotes[0].customer_name || 'General';
+        const date = req.body.fecha_emision || new Date().toISOString().slice(0, 10);
+        const discount = subtotal - (total - shipping);
 
-      const quoteInfo = db.prepare(`
-        INSERT INTO quotes (
-          quote_number, title, customer_name, date, notes,
-          markup_percent, discount_percent, total_cost, quantity, status
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(
-        quoteNumber,
-        title,
-        customer,
-        date,
-        req.body.notes || null,
-        0,
-        0,
-        total,
-        1,
-        'quoted'
-      );
+        const quoteInfo = db.prepare(`
+          INSERT INTO quotes (
+            quote_number, title, customer_name, date, notes,
+            markup_percent, discount_percent, total_cost, quantity, status
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(
+          quoteNumber,
+          title,
+          customer,
+          date,
+          req.body.notes || null,
+          0,
+          0,
+          total,
+          1,
+          'quoted'
+        );
 
-      const quoteId = quoteInfo.lastInsertRowid;
-      const document = saveDocument(db, quoteId, {
-        folio_origen: quoteNumber,
-        fecha_emision: date,
-        cliente: customer,
-        modelo_base: title,
-        regalo: false,
-        cantidad: 1,
-        moneda: settings.pdf_currency_code || 'MXN',
-        iva_pct: taxRate,
-        descuento_pct: 0,
-        modo_descuento: discount > 0 ? 'real' : 'sin_descuento',
-        precios_incluyen_iva: true,
-        descuento_monto: discount,
-        subtotal_lista: subtotal,
-        total_objetivo: total,
-        envio: {
-          monto: shipping,
-          lleva_iva: false,
-          nota_entrega: req.body.nota_entrega || null,
-        },
-        duracion_minutos: 0,
-        items: products,
-        mostrar_precios_por_item: true,
-        notas: [],
-        source_quote_ids: ids,
-      });
+        const quoteId = quoteInfo.lastInsertRowid;
+        const document = saveDocument(db, quoteId, {
+          folio_origen: quoteNumber,
+          fecha_emision: date,
+          cliente: customer,
+          modelo_base: title,
+          regalo: false,
+          cantidad: 1,
+          moneda: settings.pdf_currency_code || 'MXN',
+          iva_pct: taxRate,
+          descuento_pct: 0,
+          modo_descuento: discount > 0 ? 'real' : 'sin_descuento',
+          precios_incluyen_iva: true,
+          descuento_monto: discount,
+          subtotal_lista: subtotal,
+          total_objetivo: total,
+          envio: {
+            monto: shipping,
+            lleva_iva: false,
+            nota_entrega: req.body.nota_entrega || null,
+          },
+          duracion_minutos: 0,
+          items: products,
+          mostrar_precios_por_item: true,
+          notas: [],
+          source_quote_ids: ids,
+        });
 
-      res.status(201).json({ quote_id: quoteId, document: document.document, totals: document.totals });
+        return {
+          quote_id: quoteId,
+          document: document.document,
+          totals: document.totals,
+        };
+      })();
+
+      res.status(201).json(result);
     } catch (error) {
       sendError(res, error);
     }

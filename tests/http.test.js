@@ -169,6 +169,84 @@ test('Fase 1: CORS, cabeceras y límites de body', async (t) => {
     assert.equal(invalid.status, 400);
   });
 
+  await t.test('revierte la fusión si el documento no es válido', async () => {
+    const createQuote = async () => {
+      const response = await fetch(`${base}/api/quotes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customer_name: 'Cliente de fusión',
+          date: '2026-12-03',
+          markup_percent: 0,
+          total_cost: 100,
+        }),
+      });
+      assert.equal(response.status, 201);
+      return (await response.json()).id;
+    };
+
+    const firstId = await createQuote();
+    const secondId = await createQuote();
+    const before = (await (await fetch(`${base}/api/quotes`)).json()).length;
+
+    const invalid = await fetch(`${base}/api/quotes/merge`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        quote_ids: [firstId, secondId],
+        envio: 1000,
+        total_objetivo: 500,
+      }),
+    });
+    assert.equal(invalid.status, 422);
+    assert.ok((await invalid.json()).code);
+
+    const after = (await (await fetch(`${base}/api/quotes`)).json()).length;
+    assert.equal(after, before);
+
+    const merged = await fetch(`${base}/api/quotes/merge`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ quote_ids: [firstId, secondId] }),
+    });
+    assert.equal(merged.status, 201);
+    assert.equal((await merged.json()).totals.total, 20000);
+  });
+
+  await t.test('registra y elimina ventas actualizando la cotización', async () => {
+    const created = await fetch(`${base}/api/quotes`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customer_name: 'Cliente de ventas',
+        date: '2026-12-03',
+        markup_percent: 0,
+        total_cost: 116,
+      }),
+    });
+    assert.equal(created.status, 201);
+    const quoteId = (await created.json()).id;
+
+    const sold = await fetch(`${base}/api/quotes/${quoteId}/sales`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+    assert.equal(sold.status, 201);
+    const soldBody = await sold.json();
+    assert.equal(soldBody.sale.amount, 116);
+    assert.equal(soldBody.sale.iva_amount, 16);
+    assert.equal(soldBody.sale.subtotal, 100);
+    assert.equal(soldBody.quote.status, 'sold');
+    assert.equal(soldBody.quote.sale_price, 116);
+
+    const removed = await fetch(`${base}/api/sales/${soldBody.sale.id}`, { method: 'DELETE' });
+    assert.equal(removed.status, 200);
+    const removedBody = await removed.json();
+    assert.equal(removedBody.quote.status, 'quoted');
+    assert.equal(removedBody.quote.sale_price, null);
+  });
+
   await t.test('limita el body normal a 1mb', async () => {
     const response = await fetch(`${base}/api/settings`, {
       method: 'PUT',
