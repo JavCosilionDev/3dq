@@ -159,12 +159,14 @@ function PrinterPage() {
 
       const method = currentPrinter ? 'PUT' : 'POST';
 
+      const { depreciation_per_hour, ...payload } = formData;
+
       const response = await fetch(url, {
         method,
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payload),
       });
 
       if (!response.ok) {
@@ -634,6 +636,8 @@ function PrinterPage() {
                 onChange={handleInputChange}
                 fullWidth
                 required
+                disabled
+                helperText={t('dialog.depreciationPerHourHelper')}
                 InputProps={{
                   startAdornment: <InputAdornment position="start">{settings.currency_symbol}</InputAdornment>,
                 }}

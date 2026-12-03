@@ -49,6 +49,7 @@
     "powerUsage": "Consumo de energía",
     "powerUsageHelper": "Consumo promedio de energía en watts durante la impresión",
     "depreciationPerHour": "Depreciación por hora",
+    "depreciationPerHourHelper": "Calculado con el precio, el mantenimiento y la vida útil",
     "cancel": "Cancelar",
     "save": "Guardar"
   },

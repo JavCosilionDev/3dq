@@ -133,6 +133,42 @@ test('Fase 1: CORS, cabeceras y límites de body', async (t) => {
     assert.notEqual(firstQuote.quote_number, secondQuote.quote_number);
   });
 
+  await t.test('calcula la depreciación de la impresora en el servidor', async () => {
+    const payload = {
+      name: 'Impresora de prueba',
+      material_diameter: 1.75,
+      price: 18000,
+      depreciation_time: 5000,
+      service_cost: 1500,
+      power_usage: 125,
+      depreciation_per_hour: 999,
+    };
+
+    const created = await fetch(`${base}/api/printers`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    assert.equal(created.status, 201);
+    const printer = await created.json();
+    assert.equal(printer.depreciation_per_hour, 3.9);
+
+    const updated = await fetch(`${base}/api/printers/${printer.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...payload, service_cost: 0, depreciation_per_hour: 999 }),
+    });
+    assert.equal(updated.status, 200);
+    assert.equal((await updated.json()).depreciation_per_hour, 3.6);
+
+    const invalid = await fetch(`${base}/api/printers`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...payload, depreciation_time: 0 }),
+    });
+    assert.equal(invalid.status, 400);
+  });
+
   await t.test('limita el body normal a 1mb', async () => {
     const response = await fetch(`${base}/api/settings`, {
       method: 'PUT',

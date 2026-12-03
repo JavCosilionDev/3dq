@@ -1,5 +1,9 @@
 const express = require('express');
-const path = require('path');
+const { calculateDepreciationPerHour } = require('../utils/printer-cost');
+
+function hasValue(value) {
+  return value !== undefined && value !== null && value !== '';
+}
 
 // Export a function that accepts a database instance
 module.exports = (db) => {
@@ -53,15 +57,19 @@ router.post('/', (req, res) => {
       depreciation_time,
       service_cost,
       power_usage,
-      depreciation_per_hour,
       status
     } = req.body;
 
-    // Validate required fields
-    if (!name || !material_diameter || !price || !depreciation_time || 
-        !service_cost || !power_usage || !depreciation_per_hour) {
+    // Validate required fields. The hourly rate is derived on the server.
+    if (!name || !hasValue(material_diameter) || !hasValue(price) || !hasValue(depreciation_time)
+        || !hasValue(service_cost) || !hasValue(power_usage)) {
       return res.status(400).json({ error: 'Please provide all required fields' });
     }
+    if (!(Number(depreciation_time) > 0)) {
+      return res.status(400).json({ error: 'Depreciation time must be greater than 0' });
+    }
+
+    const depreciationPerHour = calculateDepreciationPerHour(price, service_cost, depreciation_time);
 
     const stmt = db.prepare(`
       INSERT INTO printers (
@@ -77,7 +85,7 @@ router.post('/', (req, res) => {
       depreciation_time,
       service_cost,
       power_usage,
-      depreciation_per_hour,
+      depreciationPerHour,
       status || 'Active'
     );
 
@@ -100,14 +108,16 @@ router.put('/:id', (req, res) => {
       depreciation_time,
       service_cost,
       power_usage,
-      depreciation_per_hour,
       status
     } = req.body;
 
-    // Validate required fields
-    if (!name || !material_diameter || !price || !depreciation_time || 
-        !service_cost || !power_usage || !depreciation_per_hour) {
+    // Validate required fields. The hourly rate is derived on the server.
+    if (!name || !hasValue(material_diameter) || !hasValue(price) || !hasValue(depreciation_time)
+        || !hasValue(service_cost) || !hasValue(power_usage)) {
       return res.status(400).json({ error: 'Please provide all required fields' });
+    }
+    if (!(Number(depreciation_time) > 0)) {
+      return res.status(400).json({ error: 'Depreciation time must be greater than 0' });
     }
 
     // Check if printer exists
@@ -116,6 +126,8 @@ router.put('/:id', (req, res) => {
     if (!printer) {
       return res.status(404).json({ error: 'Printer not found' });
     }
+
+    const depreciationPerHour = calculateDepreciationPerHour(price, service_cost, depreciation_time);
 
     const stmt = db.prepare(`
       UPDATE printers SET
@@ -138,7 +150,7 @@ router.put('/:id', (req, res) => {
       depreciation_time,
       service_cost,
       power_usage,
-      depreciation_per_hour,
+      depreciationPerHour,
       status || 'Active',
       req.params.id
     );
