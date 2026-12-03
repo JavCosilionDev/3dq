@@ -1,0 +1,144 @@
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const { once } = require('node:events');
+const fs = require('node:fs');
+const net = require('node:net');
+const os = require('node:os');
+const path = require('node:path');
+const test = require('node:test');
+
+const ROOT = path.join(__dirname, '..');
+const TINY_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+function getFreePort() {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.unref();
+    server.on('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address();
+      server.close(() => resolve(port));
+    });
+  });
+}
+
+function waitForServer(child) {
+  return new Promise((resolve, reject) => {
+    let output = '';
+    const timer = setTimeout(() => {
+      reject(new Error(`Server did not start in 20s:\n${output}`));
+    }, 20000);
+
+    const onData = (chunk) => {
+      output += chunk.toString();
+      if (output.includes('Server running on port')) {
+        clearTimeout(timer);
+        resolve();
+      }
+    };
+
+    child.stdout.on('data', onData);
+    child.stderr.on('data', onData);
+    child.once('exit', (code) => {
+      clearTimeout(timer);
+      reject(new Error(`Server exited before listening (${code}):\n${output}`));
+    });
+  });
+}
+
+test('Fase 1: CORS, cabeceras y límites de body', async (t) => {
+  const configDir = fs.mkdtempSync(path.join(os.tmpdir(), '3dq-http-'));
+  const port = await getFreePort();
+  const child = spawn(process.execPath, ['server.js'], {
+    cwd: ROOT,
+    env: { ...process.env, CONFIG_DIR: configDir, PORT: String(port), NODE_ENV: 'test' },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+
+  t.after(async () => {
+    if (child.exitCode === null) {
+      child.kill();
+      await once(child, 'exit').catch(() => {});
+    }
+    try {
+      fs.rmSync(configDir, { recursive: true, force: true });
+    } catch (error) {
+      // Windows can keep the SQLite file locked for a moment after the exit.
+    }
+  });
+
+  await waitForServer(child);
+  const base = `http://127.0.0.1:${port}`;
+
+  await t.test('no expone CORS ni X-Powered-By y aplica cabeceras de seguridad', async () => {
+    const response = await fetch(`${base}/api/settings`);
+
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('access-control-allow-origin'), null);
+    assert.equal(response.headers.get('x-powered-by'), null);
+    assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(response.headers.get('x-frame-options'), 'DENY');
+    assert.equal(response.headers.get('referrer-policy'), 'no-referrer');
+  });
+
+  await t.test('ignora preflight cross-origin', async () => {
+    const response = await fetch(`${base}/api/settings`, {
+      method: 'OPTIONS',
+      headers: {
+        Origin: 'https://evil.example',
+        'Access-Control-Request-Method': 'PUT',
+      },
+    });
+
+    assert.equal(response.headers.get('access-control-allow-origin'), null);
+  });
+
+  await t.test('responde 404 JSON en /api desconocida', async () => {
+    const response = await fetch(`${base}/api/nope`);
+
+    assert.equal(response.status, 404);
+    assert.deepEqual(await response.json(), { error: 'Not found' });
+  });
+
+  await t.test('limita el body normal a 1mb', async () => {
+    const response = await fetch(`${base}/api/settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pad: 'x'.repeat(2 * 1024 * 1024) }),
+    });
+
+    assert.equal(response.status, 413);
+  });
+
+  await t.test('permite el body grande en la ruta de imágenes', async () => {
+    const response = await fetch(`${base}/api/quotes/1/images`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        filename: 'falsa.png',
+        mime_type: 'image/png',
+        data: 'A'.repeat(2 * 1024 * 1024),
+      }),
+    });
+
+    assert.equal(response.status, 422);
+    assert.equal((await response.json()).code, 'mime_mismatch');
+  });
+
+  await t.test('acepta una imagen cuyo contenido coincide con el MIME', async () => {
+    const response = await fetch(`${base}/api/quotes/1/images`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        filename: 'pixel.png',
+        mime_type: 'image/png',
+        data: TINY_PNG,
+      }),
+    });
+
+    assert.equal(response.status, 201);
+    const body = await response.json();
+    assert.equal(body.image.mime_type, 'image/png');
+    assert.equal(body.image.filename, 'pixel.png');
+  });
+});

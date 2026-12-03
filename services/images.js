@@ -12,6 +12,32 @@ const MIME_EXTENSIONS = {
   'image/webp': 'webp',
 };
 
+const IMAGE_SIGNATURES = [
+  {
+    mime: 'image/png',
+    matches: (buffer) => buffer.length >= 8
+      && buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47
+      && buffer[4] === 0x0d && buffer[5] === 0x0a && buffer[6] === 0x1a && buffer[7] === 0x0a,
+  },
+  {
+    mime: 'image/jpeg',
+    matches: (buffer) => buffer.length >= 3
+      && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff,
+  },
+  {
+    mime: 'image/webp',
+    matches: (buffer) => buffer.length >= 12
+      && buffer.toString('ascii', 0, 4) === 'RIFF'
+      && buffer.toString('ascii', 8, 12) === 'WEBP',
+  },
+];
+
+// Trust the bytes, not the Content-Type declared by the client.
+function detectMimeType(buffer) {
+  const signature = IMAGE_SIGNATURES.find((candidate) => candidate.matches(buffer));
+  return signature ? signature.mime : null;
+}
+
 function quoteUploadDir(quoteId) {
   return path.join(UPLOAD_DIR, String(quoteId));
 }
@@ -85,6 +111,16 @@ function saveQuoteImage(db, quoteId, input) {
 
   const mimeType = normalizeMimeType(input.mime_type);
   const buffer = decodePayload(input.data);
+  const detectedMimeType = detectMimeType(buffer);
+
+  if (detectedMimeType !== mimeType) {
+    throw new ValidationError(
+      'El contenido de la imagen no coincide con el formato declarado',
+      'data',
+      'mime_mismatch'
+    );
+  }
+
   const sha256 = crypto.createHash('sha256').update(buffer).digest('hex');
   const extension = MIME_EXTENSIONS[mimeType];
   const directory = quoteUploadDir(quoteId);
@@ -242,6 +278,7 @@ function copyQuoteImages(db, sourceQuoteId, targetQuoteId) {
 module.exports = {
   CONFIG_DIR,
   UPLOAD_DIR,
+  detectMimeType,
   listQuoteImages,
   documentImages,
   saveQuoteImage,

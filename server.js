@@ -1,6 +1,5 @@
 const express = require('express');
 const path = require('path');
-const cors = require('cors');
 const morgan = require('morgan');
 const fs = require('fs');
 const { openDatabase, hasTable, countUserTables } = require('./utils/database');
@@ -11,9 +10,27 @@ require('dotenv').config();
 const app = express();
 const PORT = process.env.PORT || 6123;
 
-// Middleware
-app.use(cors());
-app.use(express.json({ limit: '20mb' }));
+// Security headers. The app runs on the local network without auth.
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  next();
+});
+
+// Only image uploads need the large body limit; everything else stays small.
+const defaultJsonParser = express.json({ limit: '1mb' });
+const imageJsonParser = express.json({ limit: '20mb' });
+const IMAGE_UPLOAD_PATH = /^\/api\/quotes\/[^/]+\/images\/?$/;
+
+app.use((req, res, next) => {
+  const parser = req.method === 'POST' && IMAGE_UPLOAD_PATH.test(req.path)
+    ? imageJsonParser
+    : defaultJsonParser;
+  parser(req, res, next);
+});
+
 app.use(morgan('dev'));
 
 // Define paths for Docker compatibility

@@ -11,6 +11,7 @@
     "client-build": "cd client && npm run build",
     "dev": "concurrently \"npm run server\" \"npm run client\"",
     "build": "npm run client-build",
+    "test": "node --test tests/database.test.js tests/images.test.js tests/http.test.js",
     "test:pdf": "node --test tests/pdf.test.js",
     "test:db": "node --test tests/database.test.js",
     "i18n:check": "node scripts/check-i18n.js",
@@ -32,7 +33,6 @@
   "license": "MIT",
   "dependencies": {
     "better-sqlite3": "^8.5.0",
-    "cors": "^2.8.5",
     "dotenv": "^16.6.1",
     "express": "^4.22.3",
     "morgan": "^1.10.0",
