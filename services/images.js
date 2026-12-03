@@ -233,10 +233,13 @@ function resolveImageFile(db, quoteId, imageId) {
   return { image, absolutePath };
 }
 
-function deleteQuoteImageFiles(db, quoteId) {
-  const images = db.prepare('SELECT stored_path FROM quote_images WHERE quote_id = ?').all(quoteId);
-  for (const image of images) {
-    removeFile(image.stored_path);
+function removeImageFiles(storedPaths) {
+  for (const storedPath of storedPaths) {
+    try {
+      removeFile(storedPath);
+    } catch (error) {
+      console.warn(`No se pudo eliminar la imagen ${storedPath}: ${error.message}`);
+    }
   }
 }
 
@@ -284,7 +287,7 @@ module.exports = {
   saveQuoteImage,
   updateQuoteImage,
   deleteQuoteImage,
-  deleteQuoteImageFiles,
+  removeImageFiles,
   copyQuoteImages,
   resolveImageFile,
 };

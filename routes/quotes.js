@@ -1,6 +1,6 @@
 const express = require('express');
 const { getNextQuoteNumber } = require('../utils/quote-number');
-const { listQuoteImages, copyQuoteImages, deleteQuoteImageFiles } = require('../services/images');
+const { listQuoteImages, copyQuoteImages, removeImageFiles } = require('../services/images');
 
 // Export a function that accepts a database instance
 module.exports = (db) => {
@@ -118,7 +118,7 @@ router.post('/', (req, res) => {
     }
     
     // Start a transaction
-    db.transaction(() => {
+    const createdQuoteId = db.transaction(() => {
       const quoteNumber = getNextQuoteNumber(db);
 
       // Insert quote
@@ -230,8 +230,10 @@ router.post('/', (req, res) => {
       }
       
       // Return the new quote ID
-      res.status(201).json({ id: quoteId });
+      return quoteId;
     })();
+
+    res.status(201).json({ id: createdQuoteId });
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Server error' });
@@ -491,9 +493,9 @@ router.put('/:id', (req, res) => {
           labour.total_cost
         );
       }
-      
-      res.json({ success: true });
     })();
+
+    res.json({ success: true });
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Server error' });
@@ -509,10 +511,14 @@ router.delete('/:id', (req, res) => {
       return res.status(404).json({ error: 'Quote not found' });
     }
     
+    // Capture the files first; they are removed after the database commit.
+    const imagePaths = db.prepare('SELECT stored_path FROM quote_images WHERE quote_id = ?')
+      .all(req.params.id)
+      .map((image) => image.stored_path);
+
     // Start a transaction
     db.transaction(() => {
       // Delete related data
-      deleteQuoteImageFiles(db, req.params.id);
       db.prepare('DELETE FROM quote_filaments WHERE quote_id = ?').run(req.params.id);
       db.prepare('DELETE FROM quote_hardware WHERE quote_id = ?').run(req.params.id);
       db.prepare('DELETE FROM quote_print_setup WHERE quote_id = ?').run(req.params.id);
@@ -525,9 +531,10 @@ router.delete('/:id', (req, res) => {
       
       // Delete quote
       db.prepare('DELETE FROM quotes WHERE id = ?').run(req.params.id);
-      
-      res.json({ success: true });
     })();
+
+    removeImageFiles(imagePaths);
+    res.json({ success: true });
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Server error' });

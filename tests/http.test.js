@@ -247,6 +247,41 @@ test('Fase 1: CORS, cabeceras y límites de body', async (t) => {
     assert.equal(removedBody.quote.sale_price, null);
   });
 
+  await t.test('elimina la cotización y sus archivos de imagen', async () => {
+    const created = await fetch(`${base}/api/quotes`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customer_name: 'Cliente con imagen',
+        date: '2026-12-03',
+        markup_percent: 0,
+        total_cost: 100,
+      }),
+    });
+    assert.equal(created.status, 201);
+    const quoteId = (await created.json()).id;
+
+    const uploaded = await fetch(`${base}/api/quotes/${quoteId}/images`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        filename: 'pixel.png',
+        mime_type: 'image/png',
+        data: TINY_PNG,
+      }),
+    });
+    assert.equal(uploaded.status, 201);
+    const image = (await uploaded.json()).image;
+    assert.equal((await fetch(`${base}${image.url}`)).status, 200);
+
+    const deleted = await fetch(`${base}/api/quotes/${quoteId}`, { method: 'DELETE' });
+    assert.equal(deleted.status, 200);
+
+    const imageDir = path.join(configDir, 'uploads', 'quotes', String(quoteId));
+    const remaining = fs.existsSync(imageDir) ? fs.readdirSync(imageDir).length : 0;
+    assert.equal(remaining, 0);
+  });
+
   await t.test('limita el body normal a 1mb', async () => {
     const response = await fetch(`${base}/api/settings`, {
       method: 'PUT',
