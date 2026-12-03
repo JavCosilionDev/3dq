@@ -7,7 +7,7 @@ const { renderHtml } = require('./template');
 const { renderPdf } = require('./renderer');
 const { getSettings } = require('./settings');
 const { ValidationError } = require('./errors');
-const { OUTPUT_FOLIO_PATTERN } = require('./folio');
+const { OUTPUT_FOLIO_PATTERN, resolveOutputFolio } = require('./folio');
 const { documentImages } = require('../images');
 
 const CONFIG_DIR = process.env.CONFIG_DIR || path.join(__dirname, '..', '..', 'config');
@@ -112,6 +112,7 @@ async function exportQuotePdf(db, quoteId, inputDocument = null) {
     ...stored,
     imagenes: documentImages(db, quoteId),
   });
+  document.folio_salida = resolveOutputFolio(db, quoteId, document.folio_salida);
   const filename = `${document.folio_salida}.pdf`;
 
   if (!OUTPUT_FOLIO_PATTERN.test(document.folio_salida)) {
@@ -124,10 +125,10 @@ async function exportQuotePdf(db, quoteId, inputDocument = null) {
   const currentPath = path.join(CURRENT_DIR, filename);
   const latest = db.prepare(`
     SELECT * FROM quote_pdf_exports
-    WHERE filename = ?
+    WHERE quote_id = ? AND filename = ?
     ORDER BY id DESC
     LIMIT 1
-  `).get(filename);
+  `).get(Number(quoteId), filename);
 
   if (latest && latest.payload_hash === payloadHash && fs.existsSync(currentPath)) {
     return {
@@ -209,6 +210,7 @@ function resolveExportFile(filename) {
 module.exports = {
   CONFIG_DIR,
   PDF_DIR,
+  getStoredDocument,
   getDocument,
   saveDocument,
   exportQuotePdf,

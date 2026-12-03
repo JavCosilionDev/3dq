@@ -89,7 +89,7 @@ function JobInfo({ formData, handleInputChange, isEditMode }) {
               fullWidth
               size="small"
               required
-              disabled={isEditMode}
+              disabled
             />
           </Grid>
           <Grid item xs={12} sm={6} md={3}>

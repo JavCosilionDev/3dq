@@ -98,7 +98,6 @@ router.get('/:id', (req, res) => {
 router.post('/', (req, res) => {
   try {
     const {
-      quote_number,
       title,
       customer_name,
       date,
@@ -113,13 +112,15 @@ router.post('/', (req, res) => {
       labour
     } = req.body;
     
-    // Validate required fields
-    if (!quote_number || !customer_name) {
-      return res.status(400).json({ error: 'Quote number and customer name are required' });
+    // The quote number is always assigned by the server.
+    if (!customer_name) {
+      return res.status(400).json({ error: 'Customer name is required' });
     }
     
     // Start a transaction
     db.transaction(() => {
+      const quoteNumber = getNextQuoteNumber(db);
+
       // Insert quote
       const quoteStmt = db.prepare(`
         INSERT INTO quotes (
@@ -129,8 +130,8 @@ router.post('/', (req, res) => {
       `);
       
       const quoteInfo = quoteStmt.run(
-        quote_number,
-        title || `${quote_number} - ${customer_name}`,
+        quoteNumber,
+        title || `${quoteNumber} - ${customer_name}`,
         customer_name,
         date,
         notes || null,
@@ -537,7 +538,6 @@ router.delete('/:id', (req, res) => {
 router.post('/quick', (req, res) => {
   try {
     const {
-      quote_number,
       title,
       customer_name,
       date,
@@ -547,11 +547,13 @@ router.post('/quick', (req, res) => {
       total_cost
     } = req.body;
     
-    // Validate required fields
-    if (!quote_number || !customer_name || !total_cost) {
-      return res.status(400).json({ error: 'Quote number, customer name, and total cost are required' });
+    // The quote number is always assigned by the server.
+    if (!customer_name || !total_cost) {
+      return res.status(400).json({ error: 'Customer name and total cost are required' });
     }
     
+    const quoteNumber = getNextQuoteNumber(db);
+
     // Insert quote
     const quoteStmt = db.prepare(`
       INSERT INTO quotes (
@@ -561,8 +563,8 @@ router.post('/quick', (req, res) => {
     `);
     
     const quoteInfo = quoteStmt.run(
-      quote_number,
-      title || `${quote_number} - ${customer_name}`,
+      quoteNumber,
+      title || `${quoteNumber} - ${customer_name}`,
       customer_name,
       date,
       notes || null,

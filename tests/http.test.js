@@ -100,6 +100,39 @@ test('Fase 1: CORS, cabeceras y límites de body', async (t) => {
     assert.deepEqual(await response.json(), { error: 'Not found' });
   });
 
+  await t.test('asigna el folio en el servidor e ignora el del cliente', async () => {
+    const payload = {
+      quote_number: 'MANUAL-0001',
+      customer_name: 'Cliente de prueba',
+      date: '2026-12-03',
+      markup_percent: 0,
+      total_cost: 100,
+    };
+
+    const first = await fetch(`${base}/api/quotes`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    assert.equal(first.status, 201);
+    const firstId = (await first.json()).id;
+
+    const second = await fetch(`${base}/api/quotes`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    assert.equal(second.status, 201);
+    const secondId = (await second.json()).id;
+
+    const firstQuote = await (await fetch(`${base}/api/quotes/${firstId}`)).json();
+    const secondQuote = await (await fetch(`${base}/api/quotes/${secondId}`)).json();
+
+    assert.notEqual(firstQuote.quote_number, 'MANUAL-0001');
+    assert.match(firstQuote.quote_number, /^COT-3D-2026-\d{4}$/);
+    assert.notEqual(firstQuote.quote_number, secondQuote.quote_number);
+  });
+
   await t.test('limita el body normal a 1mb', async () => {
     const response = await fetch(`${base}/api/settings`, {
       method: 'PUT',

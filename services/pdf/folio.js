@@ -33,4 +33,50 @@ function validateOutputFolio(folio) {
   return folio;
 }
 
-module.exports = { deriveOutputFolio, validateOutputFolio, OUTPUT_FOLIO_PATTERN };
+function isFolioUsedByOtherQuote(db, quoteId, folio) {
+  const pdf = db.prepare(`
+    SELECT 1 AS hit FROM quote_pdf_exports
+    WHERE folio_salida = ? AND quote_id != ?
+    LIMIT 1
+  `).get(folio, Number(quoteId));
+
+  if (pdf) return true;
+
+  const image = db.prepare(`
+    SELECT 1 AS hit FROM quote_image_exports
+    WHERE folio = ? AND quote_id != ?
+    LIMIT 1
+  `).get(folio, Number(quoteId));
+
+  return Boolean(image);
+}
+
+// Two quote numbers can map to the same output folio (same last four digits).
+// The optional trailing letter in the pattern keeps both documents apart.
+function resolveOutputFolio(db, quoteId, desired) {
+  const candidate = validateOutputFolio(desired);
+  if (!isFolioUsedByOtherQuote(db, quoteId, candidate)) {
+    return candidate;
+  }
+
+  const base = candidate.replace(/[a-z]$/, '');
+  for (let code = 97; code <= 122; code += 1) {
+    const next = `${base}${String.fromCharCode(code)}`;
+    if (!isFolioUsedByOtherQuote(db, quoteId, next)) {
+      return next;
+    }
+  }
+
+  throw new ValidationError(
+    'No hay un folio de salida disponible para esta cotización',
+    'folio_salida',
+    'folio_collision'
+  );
+}
+
+module.exports = {
+  deriveOutputFolio,
+  validateOutputFolio,
+  resolveOutputFolio,
+  OUTPUT_FOLIO_PATTERN,
+};

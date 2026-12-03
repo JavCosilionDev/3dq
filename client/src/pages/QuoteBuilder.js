@@ -298,20 +298,23 @@ function QuoteBuilder() {
     }
   };
   
-  // Calculate total cost based on all components
+  // Calculate total cost based on all components, final price with tax
   const calculateTotalCost = (markupValue, discountValue) => {
-    const filamentTotal = quoteFilaments.reduce((sum, f) => sum + f.total_cost, 0);
-    const hardwareTotal = quoteHardware.reduce((sum, h) => sum + h.total_cost, 0);
-    const powerCost = printSetup.power_cost || 0;
-    const depreciationCost = printSetup.depreciation_cost || 0;
-    const labourCost = labour.total_cost || 0;
-    
-    const subtotal = filamentTotal + hardwareTotal + powerCost + depreciationCost + labourCost;
+    const filamentTotal = quoteFilaments.reduce((sum, f) => sum + Number(f.total_cost || 0), 0);
+    const hardwareTotal = quoteHardware.reduce((sum, h) => sum + Number(h.total_cost || 0), 0);
+    const powerCost = Number(printSetup.power_cost || 0);
+    const depreciationCost = Number(printSetup.depreciation_cost || 0);
+    const labourCost = Number(labour.total_cost || 0);
+    const quantity = parseInt(formData.quantity, 10) || 1;
+
+    const subtotal = (filamentTotal + hardwareTotal + powerCost + depreciationCost + labourCost) * quantity;
     const markupAmount = subtotal * (markupValue / 100);
     const afterMarkup = subtotal + markupAmount;
     const discountAmount = afterMarkup * (discountValue / 100);
-    
-    return afterMarkup - discountAmount;
+    const afterDiscount = afterMarkup - discountAmount;
+    const taxAmount = taxRate > 0 ? afterDiscount * (taxRate / 100) : 0;
+
+    return afterDiscount + taxAmount;
   };
 
   // Handle step navigation
@@ -376,9 +379,8 @@ function QuoteBuilder() {
     setError(null);
 
     try {
-      // Prepare quote data
+      // Prepare quote data. The quote number is assigned by the server.
       const quoteData = {
-        quote_number: formData.quote_number,
         title: formData.title,
         customer_name: formData.customer_name,
         date: formData.date,
@@ -439,11 +441,6 @@ function QuoteBuilder() {
           : null
       };
 
-      // Set title for new quotes if not provided
-      if (!isEditMode && !formData.title) {
-        quoteData.title = `${formData.quote_number} - ${formData.customer_name}`;
-      }
-      
       // Save or update quote
       const saveResponse = await fetch(isEditMode ? `/api/quotes/${id}` : '/api/quotes', {
         method: isEditMode ? 'PUT' : 'POST',

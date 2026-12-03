@@ -3,6 +3,8 @@ const { getNextQuoteNumber } = require('../utils/quote-number');
 const { resolveMaterial } = require('../services/pdf/document');
 const { saveDocument } = require('../services/pdf/exporter');
 const { formatDuration } = require('../services/pdf/duration');
+const { roundHalfUp } = require('../services/pdf/money');
+const { getSettings } = require('../services/pdf/settings');
 const { ValidationError } = require('../services/pdf/errors');
 
 function sendError(res, error) {
@@ -68,20 +70,27 @@ module.exports = (db) => {
         throw new ValidationError('Una de las cotizaciones no existe', 'quote_ids', 'not_found');
       }
 
+      const settings = getSettings(db);
+      const taxRate = Number(settings.tax_rate || 0);
+
       const products = quotes.map((quote) => ({
         tipo: 'producto',
         texto: quote.title,
-        precio: Math.round(Number(quote.total_cost) || 0),
+        precio: roundHalfUp(Number(quote.total_cost) || 0),
         cantidad: 1,
         detalle: productDetail(db, quote),
         visible: true,
       }));
 
       const subtotal = products.reduce((sum, product) => sum + product.precio, 0);
-      const shipping = Number(req.body.envio || 0);
+      const shipping = roundHalfUp(Number(req.body.envio || 0));
       const total = req.body.total_objetivo === undefined || req.body.total_objetivo === ''
         ? subtotal + shipping
-        : Number(req.body.total_objetivo);
+        : roundHalfUp(Number(req.body.total_objetivo));
+
+      if (!Number.isFinite(total)) {
+        throw new ValidationError('El total objetivo no es válido', 'total_objetivo', 'invalid_number');
+      }
 
       const quoteNumber = getNextQuoteNumber(db);
       const title = req.body.title || products.map((product) => product.texto).join(' / ');
@@ -115,8 +124,8 @@ module.exports = (db) => {
         modelo_base: title,
         regalo: false,
         cantidad: 1,
-        moneda: 'MXN',
-        iva_pct: 16,
+        moneda: settings.pdf_currency_code || 'MXN',
+        iva_pct: taxRate,
         descuento_pct: 0,
         modo_descuento: discount > 0 ? 'real' : 'sin_descuento',
         precios_incluyen_iva: true,

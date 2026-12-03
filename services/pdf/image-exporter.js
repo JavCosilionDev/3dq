@@ -6,8 +6,8 @@ const { renderImageHtml } = require('./template');
 const { renderPng } = require('./renderer');
 const { getSettings } = require('./settings');
 const { ValidationError } = require('./errors');
-const { OUTPUT_FOLIO_PATTERN } = require('./folio');
-const { hashPayload } = require('./exporter');
+const { OUTPUT_FOLIO_PATTERN, resolveOutputFolio } = require('./folio');
+const { getStoredDocument, saveDocument, hashPayload } = require('./exporter');
 const { documentImages } = require('../images');
 
 const CONFIG_DIR = process.env.CONFIG_DIR || path.join(__dirname, '..', '..', 'config');
@@ -46,11 +46,12 @@ async function exportQuotePng(db, quoteId, inputDocument = null) {
   const templateVersion = settings.pdf_template_version || 'imprematica-v1';
   const documentLocale = ['en', 'es'].includes(settings.pdf_language) ? settings.pdf_language : 'es';
   const templateKey = `${templateVersion}-${documentLocale}`;
-  const stored = inputDocument || buildDocument(db, quoteId);
+  const stored = inputDocument || getStoredDocument(db, quoteId) || buildDocument(db, quoteId);
   const { document, totals } = normalizeDocument({
     ...stored,
     imagenes: documentImages(db, quoteId),
   });
+  document.folio_salida = resolveOutputFolio(db, quoteId, document.folio_salida);
 
   if (!OUTPUT_FOLIO_PATTERN.test(document.folio_salida)) {
     throw new ValidationError('El folio de salida no es válido', 'folio_salida', 'invalid_folio');
@@ -63,10 +64,10 @@ async function exportQuotePng(db, quoteId, inputDocument = null) {
   const currentPath = path.join(CURRENT_DIR, filename);
   const latest = db.prepare(`
     SELECT * FROM quote_image_exports
-    WHERE filename = ?
+    WHERE quote_id = ? AND filename = ?
     ORDER BY id DESC
     LIMIT 1
-  `).get(filename);
+  `).get(Number(quoteId), filename);
 
   if (latest && latest.payload_hash === payloadHash && fs.existsSync(currentPath)) {
     return { filename, folio: document.folio_salida, reused: true, path: currentPath };
@@ -94,6 +95,8 @@ async function exportQuotePng(db, quoteId, inputDocument = null) {
       quote_id, folio, filename, payload_hash, template_version
     ) VALUES (?, ?, ?, ?, ?)
   `).run(Number(quoteId), document.folio_salida, filename, payloadHash, templateKey);
+
+  saveDocument(db, quoteId, document);
 
   return { filename, folio: document.folio_salida, reused: false, path: currentPath };
 }

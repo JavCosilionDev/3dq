@@ -2,11 +2,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
+const Database = require('better-sqlite3');
 const pdfParse = require('pdf-parse');
 const { calculateTotals } = require('../services/pdf/totals');
 const { normalizeDocument } = require('../services/pdf/validate');
 const { formatDuration } = require('../services/pdf/duration');
-const { deriveOutputFolio } = require('../services/pdf/folio');
+const { deriveOutputFolio, resolveOutputFolio } = require('../services/pdf/folio');
 const { renderHtml } = require('../services/pdf/template');
 const { renderPdf } = require('../services/pdf/renderer');
 const { getSettings } = require('../services/pdf/settings');
@@ -79,6 +80,31 @@ test('formatea duraciones omitiendo componentes en cero', () => {
 test('deriva el folio de salida del folio de origen', () => {
   assert.equal(deriveOutputFolio('COT-3D-2026-0034'), 'IMP26-0034');
   assert.equal(deriveOutputFolio('COT-3D-2027-0001'), 'IMP27-0001');
+});
+
+test('evita folios de salida repetidos entre cotizaciones', () => {
+  const db = new Database(':memory:');
+
+  try {
+    db.exec(`
+      CREATE TABLE quote_pdf_exports (id INTEGER PRIMARY KEY, quote_id INTEGER, folio_salida TEXT);
+      CREATE TABLE quote_image_exports (id INTEGER PRIMARY KEY, quote_id INTEGER, folio TEXT);
+    `);
+
+    db.prepare('INSERT INTO quote_pdf_exports (quote_id, folio_salida) VALUES (?, ?)').run(1, 'IMP26-0001');
+
+    assert.equal(resolveOutputFolio(db, 1, 'IMP26-0001'), 'IMP26-0001');
+    assert.equal(resolveOutputFolio(db, 2, 'IMP26-0001'), 'IMP26-0001a');
+
+    db.prepare('INSERT INTO quote_pdf_exports (quote_id, folio_salida) VALUES (?, ?)').run(2, 'IMP26-0001a');
+    assert.equal(resolveOutputFolio(db, 3, 'IMP26-0001'), 'IMP26-0001b');
+    assert.equal(resolveOutputFolio(db, 2, 'IMP26-0001a'), 'IMP26-0001a');
+
+    db.prepare('INSERT INTO quote_image_exports (quote_id, folio) VALUES (?, ?)').run(4, 'IMP26-0002');
+    assert.equal(resolveOutputFolio(db, 5, 'IMP26-0002'), 'IMP26-0002a');
+  } finally {
+    db.close();
+  }
 });
 
 test('rechaza textos prohibidos y totales que no cierran', () => {

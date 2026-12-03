@@ -1,4 +1,5 @@
 const express = require('express');
+const { getNextQuoteNumber } = require('../utils/quote-number');
 
 // Export a function that accepts a database instance
 module.exports = (db) => {
@@ -8,7 +9,6 @@ module.exports = (db) => {
   router.post('/', (req, res) => {
     try {
       const {
-        quote_number,
         title,
         customer_name,
         date,
@@ -18,11 +18,13 @@ module.exports = (db) => {
         total_cost
       } = req.body;
       
-      // Validate required fields
-      if (!quote_number || !customer_name || !total_cost) {
-        return res.status(400).json({ error: 'Quote number, customer name, and total cost are required' });
+      // The quote number is always assigned by the server.
+      if (!customer_name || !total_cost) {
+        return res.status(400).json({ error: 'Customer name and total cost are required' });
       }
       
+      const quoteNumber = getNextQuoteNumber(db);
+
       // Insert quote
       const quoteStmt = db.prepare(`
         INSERT INTO quotes (
@@ -32,8 +34,8 @@ module.exports = (db) => {
       `);
       
       const quoteInfo = quoteStmt.run(
-        quote_number,
-        title || `${quote_number} - ${customer_name}`,
+        quoteNumber,
+        title || `${quoteNumber} - ${customer_name}`,
         customer_name,
         date,
         notes || null,
