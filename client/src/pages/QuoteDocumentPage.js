@@ -49,6 +49,13 @@ function imageSrc(quoteId, image) {
   return `/api/quotes/${quoteId}/images/${image.id}/file?v=${(image.sha256 || '').slice(0, 10)}`;
 }
 
+function normalizeImages(list) {
+  return (list || []).map((image) => ({
+    ...image,
+    is_primary: image.is_primary !== undefined ? Boolean(image.is_primary) : Boolean(image.primaria)
+  }));
+}
+
 function QuoteDocumentPage() {
   const { t } = useTranslation('quoteDocument');
   const { id } = useParams();
@@ -74,7 +81,7 @@ function QuoteDocumentPage() {
     }
 
     setDocument(data.document);
-    setImages(data.document.imagenes || []);
+    setImages(normalizeImages(data.document.imagenes));
     setTotals(data.totals);
     setNotasText((data.document.notas || []).join('\n'));
   };
@@ -179,7 +186,7 @@ function QuoteDocumentPage() {
     }
 
     setDocument(data.document);
-    setImages(data.document.imagenes || []);
+    setImages(normalizeImages(data.document.imagenes));
     setTotals(data.totals);
     setNotasText((data.document.notas || []).join('\n'));
     return data;
@@ -258,7 +265,7 @@ function QuoteDocumentPage() {
     const response = await fetch(`/api/quotes/${id}/images`);
     const data = await response.json();
     if (response.ok) {
-      setImages(data.images || []);
+      setImages(normalizeImages(data.images));
     }
   };
 
@@ -303,13 +310,13 @@ function QuoteDocumentPage() {
     reader.readAsDataURL(file);
   };
 
-  const markPrimary = async (imageId) => {
+  const markPrimary = async (image) => {
     setError(null);
     try {
-      const response = await fetch(`/api/quotes/${id}/images/${imageId}`, {
+      const response = await fetch(`/api/quotes/${id}/images/${image.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ is_primary: true })
+        body: JSON.stringify({ is_primary: !image.is_primary })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || t('errors.markPrimary'));
@@ -345,7 +352,8 @@ function QuoteDocumentPage() {
     return <Alert severity="error">{error || t('empty.notFound')}</Alert>;
   }
 
-  const primaryImage = images.find((image) => image.is_primary) || images[0] || null;
+  const primaryImages = images.filter((image) => image.is_primary);
+  const previewImages = primaryImages.length > 0 ? primaryImages : images.slice(0, 1);
 
   return (
     <Box>
@@ -690,23 +698,34 @@ function QuoteDocumentPage() {
               <Chip size="small" label={t('images.count', { count: images.length })} />
             </Box>
 
-            {primaryImage ? (
+            {previewImages.length > 0 ? (
               <Box
-                component="img"
-                src={imageSrc(id, primaryImage)}
-                alt={primaryImage.alt || document.modelo_base}
                 sx={{
-                  width: '100%',
-                  maxHeight: 260,
-                  objectFit: 'contain',
-                  backgroundColor: 'background.default',
-                  borderRadius: 2,
-                  border: '1px solid',
-                  borderColor: 'divider',
-                  p: 1,
+                  display: 'grid',
+                  gridTemplateColumns: previewImages.length > 1 ? 'repeat(2, 1fr)' : '1fr',
+                  gap: 1,
                   mb: 2
                 }}
-              />
+              >
+                {previewImages.map((image) => (
+                  <Box
+                    key={image.id}
+                    component="img"
+                    src={imageSrc(id, image)}
+                    alt={image.alt || document.modelo_base}
+                    sx={{
+                      width: '100%',
+                      height: previewImages.length > 1 ? 140 : 260,
+                      objectFit: 'contain',
+                      backgroundColor: 'background.default',
+                      borderRadius: 2,
+                      border: '1px solid',
+                      borderColor: 'divider',
+                      p: 1
+                    }}
+                  />
+                ))}
+              </Box>
             ) : (
               <Box
                 sx={{
@@ -762,7 +781,7 @@ function QuoteDocumentPage() {
                   <Box sx={{ position: 'absolute', top: 2, right: 2, display: 'flex', gap: 0.25 }}>
                     <IconButton
                       size="small"
-                      onClick={() => markPrimary(image.id)}
+                      onClick={() => markPrimary(image)}
                       aria-label={t('images.markPrimary')}
                       sx={{ backgroundColor: 'rgba(0,0,0,0.55)', color: image.is_primary ? '#FFD54F' : '#fff' }}
                     >

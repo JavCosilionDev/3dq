@@ -92,8 +92,8 @@
     "confirmDelete": "Delete the sale from {{date}} for {{amount}}?"
   },
   "image": {
-    "title": "Product image",
-    "noPrimary": "No primary image"
+    "title": "Product images",
+    "noPrimary": "No images"
   },
   "account": {
     "title": "Account summary",

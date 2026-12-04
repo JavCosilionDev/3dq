@@ -282,6 +282,53 @@ test('Fase 1: CORS, cabeceras y límites de body', async (t) => {
     assert.equal(remaining, 0);
   });
 
+  await t.test('permite marcar varias imágenes como principales', async () => {
+    const created = await fetch(`${base}/api/quotes`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customer_name: 'Cliente con varias imágenes',
+        date: '2026-12-03',
+        markup_percent: 0,
+        total_cost: 100,
+      }),
+    });
+    assert.equal(created.status, 201);
+    const quoteId = (await created.json()).id;
+
+    const upload = (filename, isPrimary) => fetch(`${base}/api/quotes/${quoteId}/images`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        filename,
+        mime_type: 'image/png',
+        data: TINY_PNG,
+        is_primary: isPrimary,
+      }),
+    });
+
+    const first = await upload('primera.png', true);
+    const second = await upload('segunda.png', true);
+    assert.equal(first.status, 201);
+    assert.equal(second.status, 201);
+    const firstImage = (await first.json()).image;
+    const secondImage = (await second.json()).image;
+    assert.equal(firstImage.is_primary, true);
+    assert.equal(secondImage.is_primary, true);
+
+    const toggled = await fetch(`${base}/api/quotes/${quoteId}/images/${secondImage.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ is_primary: false }),
+    });
+    assert.equal(toggled.status, 200);
+    assert.equal((await toggled.json()).image.is_primary, false);
+
+    const listed = await (await fetch(`${base}/api/quotes/${quoteId}/images`)).json();
+    assert.equal(listed.images.filter((image) => image.is_primary).length, 1);
+    assert.equal(listed.images.find((image) => image.id === firstImage.id).is_primary, true);
+  });
+
   await t.test('limita el body normal a 1mb', async () => {
     const response = await fetch(`${base}/api/settings`, {
       method: 'PUT',

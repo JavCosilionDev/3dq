@@ -92,8 +92,8 @@
     "confirmDelete": "¿Eliminar la venta del {{date}} por {{amount}}?"
   },
   "image": {
-    "title": "Imagen del producto",
-    "noPrimary": "Sin imagen principal"
+    "title": "Imágenes del producto",
+    "noPrimary": "Sin imágenes"
   },
   "account": {
     "title": "Resumen de cuenta",

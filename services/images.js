@@ -138,10 +138,6 @@ function saveQuoteImage(db, quoteId, input) {
   const sortOrder = Number(input.sort_order) || existing.count;
 
   const result = db.transaction(() => {
-    if (isPrimary) {
-      db.prepare('UPDATE quote_images SET is_primary = 0 WHERE quote_id = ?').run(quoteId);
-    }
-
     const inserted = db.prepare(`
       INSERT INTO quote_images (
         quote_id, filename, stored_path, mime_type, sha256, alt, is_primary, sort_order
@@ -170,9 +166,12 @@ function updateQuoteImage(db, quoteId, imageId, input) {
   }
 
   db.transaction(() => {
-    if (input.is_primary === true) {
-      db.prepare('UPDATE quote_images SET is_primary = 0 WHERE quote_id = ?').run(quoteId);
-      db.prepare('UPDATE quote_images SET is_primary = 1 WHERE id = ?').run(imageId);
+    if (input.is_primary !== undefined) {
+      db.prepare('UPDATE quote_images SET is_primary = ? WHERE id = ? AND quote_id = ?').run(
+        input.is_primary ? 1 : 0,
+        imageId,
+        quoteId
+      );
     }
 
     if (input.alt !== undefined) {
@@ -202,7 +201,13 @@ function deleteQuoteImage(db, quoteId, imageId) {
 
   db.prepare('DELETE FROM quote_images WHERE id = ?').run(imageId);
 
-  if (image.is_primary) {
+  // Keep at least one primary image when the last one is removed.
+  const primaries = db.prepare(`
+    SELECT COUNT(*) AS count FROM quote_images
+    WHERE quote_id = ? AND is_primary = 1
+  `).get(quoteId);
+
+  if (primaries.count === 0) {
     const next = db.prepare(`
       SELECT id FROM quote_images
       WHERE quote_id = ?
@@ -256,7 +261,7 @@ function copyQuoteImages(db, sourceQuoteId, targetQuoteId) {
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
-  images.forEach((image, index) => {
+  images.forEach((image) => {
     const sourcePath = path.join(CONFIG_DIR, image.stored_path);
     if (!fs.existsSync(sourcePath)) return;
 
@@ -272,7 +277,7 @@ function copyQuoteImages(db, sourceQuoteId, targetQuoteId) {
       image.mime_type,
       image.sha256,
       image.alt,
-      index === 0 ? 1 : 0,
+      image.is_primary ? 1 : 0,
       image.sort_order
     );
   });

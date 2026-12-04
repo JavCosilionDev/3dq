@@ -141,17 +141,6 @@ function normalizeDocument(input) {
     source_quote_ids: Array.isArray(input.source_quote_ids) ? input.source_quote_ids : [],
   };
 
-  if (document.imagenes.length > 0) {
-    const primaryIndex = Math.max(
-      0,
-      document.imagenes.findIndex((image) => image.primaria)
-    );
-    document.imagenes = document.imagenes.map((image, index) => ({
-      ...image,
-      primaria: index === primaryIndex,
-    }));
-  }
-
   if (!isValidDate(document.fecha_emision)) {
     throw new ValidationError('La fecha de emisión no es válida', 'fecha_emision', 'invalid_date');
   }

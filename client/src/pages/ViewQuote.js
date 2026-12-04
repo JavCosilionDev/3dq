@@ -281,7 +281,8 @@ function ViewQuote() {
     || (documentData?.items || []).some((item) => item.tipo === 'producto')
   );
   const hasBreakdown = Boolean(filaments.length || hardware.length || quote.print_setup || quote.labour);
-  const primaryImage = images.find((image) => image.is_primary) || images[0] || null;
+  const primaryImages = images.filter((image) => image.is_primary);
+  const galleryImages = primaryImages.length > 0 ? primaryImages : images.slice(0, 1);
 
   const filamentTotal = filaments.reduce((sum, item) => sum + Number(item.total_cost || 0), 0);
   const hardwareTotal = hardware.reduce((sum, item) => sum + Number(item.total_cost || 0), 0);
@@ -666,22 +667,33 @@ function ViewQuote() {
               <Typography variant="h6">{t('image.title')}</Typography>
               <Button size="small" component={Link} to={`/quote/${id}/document`}>{t('actions.manage')}</Button>
             </Box>
-            {primaryImage ? (
+            {galleryImages.length > 0 ? (
               <Box
-                component="img"
-                src={imageSrc(id, primaryImage)}
-                alt={primaryImage.alt || quote.title}
                 sx={{
-                  width: '100%',
-                  maxHeight: 300,
-                  objectFit: 'contain',
-                  backgroundColor: 'background.default',
-                  borderRadius: 2,
-                  border: '1px solid',
-                  borderColor: 'divider',
-                  p: 1
+                  display: 'grid',
+                  gridTemplateColumns: galleryImages.length > 1 ? 'repeat(2, 1fr)' : '1fr',
+                  gap: 1
                 }}
-              />
+              >
+                {galleryImages.map((image) => (
+                  <Box
+                    key={image.id}
+                    component="img"
+                    src={imageSrc(id, image)}
+                    alt={image.alt || quote.title}
+                    sx={{
+                      width: '100%',
+                      height: galleryImages.length > 1 ? 140 : 300,
+                      objectFit: 'contain',
+                      backgroundColor: 'background.default',
+                      borderRadius: 2,
+                      border: '1px solid',
+                      borderColor: 'divider',
+                      p: 1
+                    }}
+                  />
+                ))}
+              </Box>
             ) : (
               <Box sx={{ border: '1px dashed', borderColor: 'divider', borderRadius: 2, p: 3, textAlign: 'center', color: 'text.secondary' }}>
                 <ImageIcon sx={{ fontSize: 36, mb: 1 }} />

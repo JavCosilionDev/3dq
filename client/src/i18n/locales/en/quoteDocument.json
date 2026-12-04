@@ -71,9 +71,9 @@
     "empty": "Add a product image",
     "uploading": "Uploading...",
     "add": "Add image",
-    "markPrimary": "Mark as primary",
+    "markPrimary": "Mark or unmark as primary",
     "deleteImage": "Delete image",
-    "primaryHint": "The primary image appears in the PDF and in the PNG image for the client."
+    "primaryHint": "You can mark several images as primary; they are arranged automatically in the PNG image."
   },
   "preview": {
     "description": "The PDF uses the Impremática template. The PNG image is generated without extra margins and in high resolution."
@@ -91,7 +91,7 @@
     "generateImage": "Could not generate the image",
     "imageTooLarge": "The image exceeds 12 MB",
     "uploadImage": "Could not upload the image",
-    "markPrimary": "Could not mark the image",
+    "markPrimary": "Could not update the image",
     "deleteImage": "Could not delete the image"
   },
   "confirm": {

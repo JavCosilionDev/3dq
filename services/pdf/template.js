@@ -27,9 +27,14 @@ function resolveConfigPath(value) {
   return path.isAbsolute(value) ? value : path.join(CONFIG_DIR, value);
 }
 
-function primaryImage(document) {
+function primaryImages(document) {
   const images = Array.isArray(document.imagenes) ? document.imagenes : [];
-  return images.find((image) => image.primaria) || images[0] || null;
+  const primaries = images.filter((image) => image.primaria);
+  return primaries.length > 0 ? primaries : images.slice(0, 1);
+}
+
+function primaryImage(document) {
+  return primaryImages(document)[0] || null;
 }
 
 function imageSource(image) {
@@ -359,8 +364,16 @@ function renderImageHtml(document, totalData, settings) {
   const regularFont = dataUri(path.join(ROOT, 'assets/fonts/LiberationSans-Regular.ttf'), 'font/ttf');
   const boldFont = dataUri(path.join(ROOT, 'assets/fonts/LiberationSans-Bold.ttf'), 'font/ttf');
   const visibleItems = document.items.filter((item) => item.visible !== false);
-  const primary = primaryImage(document);
-  const photo = imageSource(primary);
+  const primary = primaryImages(document);
+  const heroPhotos = primary
+    .map((image) => ({ src: imageSource(image), alt: image.alt || document.modelo_base }))
+    .filter((image) => image.src);
+  const heroClass = heroPhotos.length > 4 ? 'hero hero-many' : `hero hero-${heroPhotos.length}`;
+  const photo = heroPhotos.length > 0
+    ? `<div class="${heroClass}">${heroPhotos.map((image) => `
+        <div class="hero-item"><img src="${image.src}" alt="${escapeHtml(image.alt)}"></div>
+      `).join('')}</div>`
+    : '';
   const baseModel = document.modelo_base.toLowerCase();
   const model = document.regalo && !baseModel.includes('regalo') && !baseModel.includes('gift')
     ? `${document.modelo_base} + ${labels.gift}`
@@ -469,23 +482,40 @@ function renderImageHtml(document, totalData, settings) {
     }
     .brand-block { display: flex; align-items: center; gap: 12px; }
     .logo { width: 48px; height: 48px; object-fit: contain; }
-    .brand-name { font-size: 24px; font-weight: 700; line-height: 1.1; color: #0060FA; }
+    .brand-name { font-size: 24px; font-weight: 700; line-height: 1.1; color: #FF6A00; }
     .brand-site { font-size: 12px; color: #5C6B84; margin-top: 2px; }
     .folio { text-align: right; }
     .folio .label { font-size: 12px; color: #5C6B84; }
     .folio .value { font-size: 20px; font-weight: 700; color: #333333; }
-    .folio .date { font-size: 12px; color: #5C6B84; margin-top: 3px; }
     .hero {
-      width: 100%;
-      height: 360px;
+      display: grid;
+      gap: 10px;
+      padding: 18px;
       background: #F7FAFF;
       border-bottom: 1px solid #DAE7FE;
+    }
+    .hero-1 { grid-template-columns: 1fr; height: 360px; }
+    .hero-2 { grid-template-columns: repeat(2, 1fr); height: 300px; }
+    .hero-3 { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 220px; }
+    .hero-3 .hero-item:first-child { grid-column: 1 / -1; }
+    .hero-4 { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 220px; }
+    .hero-many { grid-template-columns: repeat(3, 1fr); grid-auto-rows: 180px; }
+    .hero-item {
       display: flex;
       align-items: center;
       justify-content: center;
+      background: #FFFFFF;
+      border: 1px solid #FFE0C7;
+      border-radius: 16px;
       overflow: hidden;
     }
-    .hero img { width: 100%; height: 100%; object-fit: contain; padding: 20px; }
+    .hero-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      padding: 12px;
+      border-radius: 16px;
+    }
     .card-body { padding: 26px 30px 24px 30px; }
     .meta-grid {
       display: grid;
@@ -498,8 +528,8 @@ function renderImageHtml(document, totalData, settings) {
     .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
     .chip {
       display: inline-block;
-      background: #DAE7FE;
-      color: #0B4AA8;
+      background: #FFE9DA;
+      color: #C24F00;
       border-radius: 999px;
       padding: 5px 11px;
       font-size: 12px;
@@ -508,7 +538,7 @@ function renderImageHtml(document, totalData, settings) {
     .section-title {
       font-size: 12px;
       font-weight: 700;
-      color: #0060FA;
+      color: #FF6A00;
       text-transform: uppercase;
       letter-spacing: 0.8px;
       border-bottom: 1px solid #DAE7FE;
@@ -561,20 +591,9 @@ function renderImageHtml(document, totalData, settings) {
       padding-top: 12px;
       font-size: 22px;
       font-weight: 700;
-      color: #0060FA;
+      color: #FF6A00;
     }
     .total-final span { color: #333333; font-size: 15px; }
-    .card-foot {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      padding: 16px 30px;
-      border-top: 1px solid #DAE7FE;
-      background: #F7FAFF;
-      color: #5C6B84;
-      font-size: 11px;
-    }
   </style>
 </head>
 <body>
@@ -590,10 +609,9 @@ function renderImageHtml(document, totalData, settings) {
       <div class="folio">
         <div class="label">${labels.printNumber}</div>
         <div class="value">${escapeHtml(document.folio_salida)}</div>
-        <div class="date">${formatDate(document.fecha_emision)}</div>
       </div>
     </div>
-    ${photo ? `<div class="hero"><img src="${photo}" alt="${escapeHtml(primary.alt || document.modelo_base)}"></div>` : ''}
+    ${photo}
     <div class="card-body">
       <div class="meta-grid">
         <div class="meta-item"><span>${labels.client}</span><b>${escapeHtml(document.cliente)}</b></div>
@@ -611,10 +629,6 @@ function renderImageHtml(document, totalData, settings) {
           <b>${formatMoney(totalData.total, currencySymbol, decimals)}</b>
         </div>
       </div>
-    </div>
-    <div class="card-foot">
-      <span>${escapeHtml(brandName)}</span>
-      <span>${escapeHtml(brandUrl)}</span>
     </div>
   </div>
 </body>

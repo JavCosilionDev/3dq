@@ -71,9 +71,9 @@
     "empty": "Agrega una imagen del producto",
     "uploading": "Subiendo...",
     "add": "Agregar imagen",
-    "markPrimary": "Marcar como principal",
+    "markPrimary": "Marcar o desmarcar como principal",
     "deleteImage": "Eliminar imagen",
-    "primaryHint": "La imagen principal aparece en el PDF y en la imagen PNG para el cliente."
+    "primaryHint": "Puedes marcar varias imágenes como principales; se acomodan automáticamente en la imagen PNG."
   },
   "preview": {
     "description": "El PDF usa la plantilla Impremática. La imagen PNG se genera sin espacios extra y en alta resolución."
@@ -91,7 +91,7 @@
     "generateImage": "No se pudo generar la imagen",
     "imageTooLarge": "La imagen supera 12 MB",
     "uploadImage": "No se pudo subir la imagen",
-    "markPrimary": "No se pudo marcar la imagen",
+    "markPrimary": "No se pudo actualizar la imagen",
     "deleteImage": "No se pudo eliminar la imagen"
   },
   "confirm": {
