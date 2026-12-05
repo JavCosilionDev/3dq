@@ -124,11 +124,11 @@ function JobInfo({ formData, handleInputChange, handleClientChange, clients = []
               <TextField
                 name="customer_name"
                 label={t('jobInfo.customer')}
-                value={formData.customer_name}
-                onChange={handleInputChange}
+                value={publicGeneral.name}
                 fullWidth
                 size="small"
                 required
+                InputProps={{ readOnly: true }}
               />
             </Grid>
           )}

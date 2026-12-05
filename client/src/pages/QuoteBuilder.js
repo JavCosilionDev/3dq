@@ -74,7 +74,7 @@ function QuoteBuilder() {
   const [formData, setFormData] = useState({
     quote_number: '',
     client_id: '',
-    customer_name: '',
+    customer_name: t('jobInfo.publicGeneral'),
     title: '',
     date: new Date().toISOString().split('T')[0],
     description: '',
@@ -191,7 +191,9 @@ function QuoteBuilder() {
         setFormData({
           quote_number: data.quote_number,
           client_id: data.client_id || '',
-          customer_name: data.customer_name,
+          customer_name: data.client_id
+            ? data.customer_name
+            : t('jobInfo.publicGeneral'),
           title: data.title || '',
           date: data.date,
           description: data.description || '',
@@ -331,14 +333,10 @@ function QuoteBuilder() {
   }, [activeStep]);
 
   const handleClientChange = (client) => {
-    const publicLabel = t('jobInfo.publicGeneral');
-
     setFormData((current) => ({
       ...current,
       client_id: client?.id || '',
-      customer_name: client?.id
-        ? client.name
-        : (current.client_id ? publicLabel : current.customer_name)
+      customer_name: client?.id ? client.name : t('jobInfo.publicGeneral')
     }));
   };
 
@@ -449,7 +447,9 @@ function QuoteBuilder() {
       const quoteData = {
         title: formData.title,
         client_id: formData.client_id || null,
-        customer_name: formData.customer_name,
+        customer_name: formData.client_id
+          ? formData.customer_name
+          : t('jobInfo.publicGeneral'),
         date: formData.date,
         description: formData.description,
         notes: formData.notes,
