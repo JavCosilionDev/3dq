@@ -1,6 +1,50 @@
 const express = require('express');
 const { getNextQuoteNumber } = require('../utils/quote-number');
 const { listQuoteImages, copyQuoteImages, removeImageFiles } = require('../services/images');
+const { getDocument } = require('../services/pdf/exporter');
+
+function normalizeShipping(input) {
+  if (!input) return null;
+
+  const value = (entry) => {
+    const text = entry === undefined || entry === null ? '' : String(entry).trim();
+    return text || null;
+  };
+
+  const shipping = {
+    address: value(input.address),
+    address_ext: value(input.address_ext),
+    address_int: value(input.address_int),
+    postal_code: value(input.postal_code),
+    city: value(input.city),
+    state: value(input.state),
+    notes: value(input.notes),
+  };
+
+  return Object.values(shipping).some(Boolean) ? shipping : null;
+}
+
+function saveQuoteShipping(db, quoteId, input) {
+  const shipping = normalizeShipping(input);
+  db.prepare('DELETE FROM quote_shipping WHERE quote_id = ?').run(quoteId);
+
+  if (!shipping) return;
+
+  db.prepare(`
+    INSERT INTO quote_shipping (
+      quote_id, address, address_ext, address_int, postal_code, city, state, notes
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    quoteId,
+    shipping.address,
+    shipping.address_ext,
+    shipping.address_int,
+    shipping.postal_code,
+    shipping.city,
+    shipping.state,
+    shipping.notes
+  );
+}
 
 // Export a function that accepts a database instance
 module.exports = (db) => {
@@ -74,6 +118,15 @@ router.get('/:id', (req, res) => {
         `).all(...sourceQuoteIds)
       : [];
 
+    const shipping = db.prepare('SELECT * FROM quote_shipping WHERE quote_id = ?').get(req.params.id) || null;
+    let calculated = null;
+
+    try {
+      calculated = getDocument(db, req.params.id);
+    } catch (documentError) {
+      console.error('No se pudo calcular el documento de la cotización', documentError);
+    }
+
     const quoteData = {
       ...quote,
       filaments,
@@ -82,7 +135,9 @@ router.get('/:id', (req, res) => {
       labour,
       images,
       sales,
-      document,
+      document: calculated?.document || document,
+      totals: calculated?.totals || null,
+      shipping,
       source_quotes: sourceQuotes,
       template_version: documentRow?.template_version || null
     };
@@ -101,6 +156,7 @@ router.post('/', (req, res) => {
       title,
       customer_name,
       date,
+      description,
       notes,
       markup_percent,
       discount_percent,
@@ -109,7 +165,8 @@ router.post('/', (req, res) => {
       filaments,
       hardware,
       print_setup,
-      labour
+      labour,
+      shipping
     } = req.body;
     
     // The quote number is always assigned by the server.
@@ -124,9 +181,9 @@ router.post('/', (req, res) => {
       // Insert quote
       const quoteStmt = db.prepare(`
         INSERT INTO quotes (
-          quote_number, title, customer_name, date, notes, 
+          quote_number, title, customer_name, date, description, notes,
           markup_percent, discount_percent, total_cost, quantity
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
       
       const quoteInfo = quoteStmt.run(
@@ -134,6 +191,7 @@ router.post('/', (req, res) => {
         title || `${quoteNumber} - ${customer_name}`,
         customer_name,
         date,
+        description || null,
         notes || null,
         markup_percent,
         discount_percent || 0,
@@ -228,6 +286,8 @@ router.post('/', (req, res) => {
           labour.total_cost
         );
       }
+
+      saveQuoteShipping(db, quoteId, shipping);
       
       // Return the new quote ID
       return quoteId;
@@ -253,14 +313,15 @@ router.post('/:id/duplicate', (req, res) => {
       // Create the new quote with the next available quote number
       const quoteInfo = db.prepare(`
         INSERT INTO quotes (
-          quote_number, title, customer_name, date, notes,
+          quote_number, title, customer_name, date, description, notes,
           markup_percent, discount_percent, total_cost, quantity
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         getNextQuoteNumber(db),
         sourceQuote.title,
         sourceQuote.customer_name,
         sourceQuote.date,
+        sourceQuote.description,
         sourceQuote.notes,
         sourceQuote.markup_percent,
         sourceQuote.discount_percent,
@@ -315,6 +376,15 @@ router.post('/:id/duplicate', (req, res) => {
         WHERE quote_id = ?
       `).run(newQuoteId, sourceQuote.id);
 
+      db.prepare(`
+        INSERT INTO quote_shipping (
+          quote_id, address, address_ext, address_int, postal_code, city, state, notes
+        )
+        SELECT ?, address, address_ext, address_int, postal_code, city, state, notes
+        FROM quote_shipping
+        WHERE quote_id = ?
+      `).run(newQuoteId, sourceQuote.id);
+
       copyQuoteImages(db, sourceQuote.id, newQuoteId);
 
       const createdQuote = db.prepare('SELECT * FROM quotes WHERE id = ?').get(newQuoteId);
@@ -325,6 +395,7 @@ router.post('/:id/duplicate', (req, res) => {
         hardware: db.prepare('SELECT * FROM quote_hardware WHERE quote_id = ?').all(newQuoteId),
         print_setup: db.prepare('SELECT * FROM quote_print_setup WHERE quote_id = ?').get(newQuoteId) || null,
         labour: db.prepare('SELECT * FROM quote_labour WHERE quote_id = ?').get(newQuoteId) || null,
+        shipping: db.prepare('SELECT * FROM quote_shipping WHERE quote_id = ?').get(newQuoteId) || null,
         images: listQuoteImages(db, newQuoteId)
       };
     })();
@@ -343,6 +414,7 @@ router.put('/:id', (req, res) => {
       title,
       customer_name,
       date,
+      description,
       notes,
       markup_percent,
       discount_percent,
@@ -351,7 +423,8 @@ router.put('/:id', (req, res) => {
       hardware,
       print_setup,
       labour,
-      quantity
+      quantity,
+      shipping
     } = req.body;
     
     // Validate required fields
@@ -374,6 +447,7 @@ router.put('/:id', (req, res) => {
           title = ?, 
           customer_name = ?, 
           date = ?, 
+          description = ?,
           notes = ?, 
           markup_percent = ?,
           discount_percent = ?,
@@ -388,6 +462,7 @@ router.put('/:id', (req, res) => {
         title || existingQuote.title,
         customer_name,
         date || existingQuote.date,
+        description || null,
         notes,
         markup_percent,
         discount_percent || 0,
@@ -493,6 +568,8 @@ router.put('/:id', (req, res) => {
           labour.total_cost
         );
       }
+
+      saveQuoteShipping(db, req.params.id, shipping);
     })();
 
     res.json({ success: true });
@@ -523,6 +600,7 @@ router.delete('/:id', (req, res) => {
       db.prepare('DELETE FROM quote_hardware WHERE quote_id = ?').run(req.params.id);
       db.prepare('DELETE FROM quote_print_setup WHERE quote_id = ?').run(req.params.id);
       db.prepare('DELETE FROM quote_labour WHERE quote_id = ?').run(req.params.id);
+      db.prepare('DELETE FROM quote_shipping WHERE quote_id = ?').run(req.params.id);
       db.prepare('DELETE FROM sales WHERE quote_id = ?').run(req.params.id);
       db.prepare('DELETE FROM quote_images WHERE quote_id = ?').run(req.params.id);
       db.prepare('DELETE FROM quote_documents WHERE quote_id = ?').run(req.params.id);

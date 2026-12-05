@@ -19,7 +19,6 @@ import SettingsPage from './pages/SettingsPage';
 import QuoteBuilder from './pages/QuoteBuilder';
 import QuickCost from './pages/QuickCost';
 import ViewQuote from './pages/ViewQuote';
-import QuoteDocumentPage from './pages/QuoteDocumentPage';
 import SalesPage from './pages/SalesPage';
 import AnalyticsPage from './pages/AnalyticsPage';
 import MergeQuotesPage from './pages/MergeQuotesPage';
@@ -128,7 +127,6 @@ function App() {
                   <Route path="/quote/edit/:id" element={<QuoteBuilder />} />
                   <Route path="/quick-cost" element={<QuickCost />} />
                   <Route path="/quote/:id" element={<ViewQuote />} />
-                  <Route path="/quote/:id/document" element={<QuoteDocumentPage />} />
                 </Routes>
               </Box>
             </Box>

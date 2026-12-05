@@ -12,6 +12,7 @@
   "steps": {
     "info": "Datos",
     "hardware": "Hardware",
+    "shipping": "Envío",
     "labour": "Mano de obra",
     "summary": "Resumen",
     "filamentPrinting": "Filamento e impresión"
@@ -35,6 +36,7 @@
     "markup": "Margen",
     "discount": "Descuento",
     "quantity": "Cantidad",
+    "descriptionField": "Descripción",
     "notes": "Notas (opcional)"
   },
   "filament": {
@@ -70,6 +72,20 @@
     "count_one": "{{count}} pieza",
     "count_other": "{{count}} piezas",
     "total": "Total hardware: {{value}}"
+  },
+  "shipping": {
+    "title": "Envío",
+    "description": "Datos de entrega que se mostrarán en la imagen PNG.",
+    "add": "Agregar envío",
+    "remove": "Quitar envío",
+    "empty": "Esta cotización no tiene envío agregado.",
+    "address": "Dirección",
+    "addressExt": "Núm. ext",
+    "addressInt": "Núm. int",
+    "postalCode": "C.P.",
+    "city": "Ciudad",
+    "state": "Estado",
+    "notes": "Notas de entrega"
   },
   "print": {
     "title": "Impresión",

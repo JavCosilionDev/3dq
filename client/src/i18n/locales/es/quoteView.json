@@ -13,7 +13,12 @@
     "pdf": "No se pudo generar el PDF",
     "png": "No se pudo generar la imagen",
     "sale": "No se pudo registrar la venta",
-    "deleteSale": "No se pudo eliminar la venta"
+    "deleteSale": "No se pudo eliminar la venta",
+    "loadImages": "No se pudieron cargar las imágenes",
+    "uploadImage": "No se pudo subir la imagen",
+    "imageTooLarge": "La imagen supera 12 MB",
+    "updateImage": "No se pudo actualizar la imagen",
+    "deleteImage": "No se pudo eliminar la imagen"
   },
   "actions": {
     "backToQuotes": "Volver a cotizaciones",
@@ -53,6 +58,7 @@
     "date": "Fecha",
     "quantity": "Cantidad",
     "sales": "Ventas",
+    "description": "Descripción",
     "notes": "Notas"
   },
   "documentProducts": {
@@ -78,6 +84,13 @@
     "discount": "Descuento",
     "total": "Total"
   },
+  "calculatedTotals": {
+    "title": "Totales calculados",
+    "subtotal": "Subtotal",
+    "discount": "Descuento",
+    "tax": "IVA",
+    "total": "Total"
+  },
   "sales": {
     "title": "Ventas",
     "empty": "Aún no hay ventas registradas. Puedes registrar varias ventas para esta cotización.",
@@ -93,7 +106,13 @@
   },
   "image": {
     "title": "Imágenes del producto",
-    "noPrimary": "Sin imágenes"
+    "noPrimary": "Sin imágenes",
+    "add": "Agregar imagen",
+    "uploading": "Subiendo...",
+    "markPrimary": "Marcar o desmarcar como principal",
+    "deleteImage": "Eliminar imagen",
+    "primaryHint": "Puedes marcar varias imágenes como principales; se acomodan automáticamente en la imagen PNG.",
+    "confirmDelete": "¿Eliminar esta imagen?"
   },
   "account": {
     "title": "Resumen de cuenta",

@@ -247,6 +247,73 @@ test('Fase 1: CORS, cabeceras y límites de body', async (t) => {
     assert.equal(removedBody.quote.sale_price, null);
   });
 
+  await t.test('guarda la descripción y los datos de envío', async () => {
+    const created = await fetch(`${base}/api/quotes`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customer_name: 'Cliente con envío',
+        date: '2026-12-04',
+        description: 'Figura personalizada',
+        notes: 'Pago contra entrega',
+        markup_percent: 0,
+        total_cost: 116,
+        quantity: 1,
+        shipping: {
+          address: 'Av. Reforma',
+          address_ext: '123',
+          address_int: '4B',
+          postal_code: '06600',
+          city: 'Ciudad de México',
+          state: 'CDMX',
+          notes: 'Llamar antes de entregar',
+        },
+      }),
+    });
+    assert.equal(created.status, 201);
+    const quoteId = (await created.json()).id;
+
+    const detail = await (await fetch(`${base}/api/quotes/${quoteId}`)).json();
+    assert.equal(detail.description, 'Figura personalizada');
+    assert.equal(detail.shipping.address, 'Av. Reforma');
+    assert.equal(detail.shipping.address_ext, '123');
+    assert.equal(detail.shipping.postal_code, '06600');
+    assert.equal(detail.shipping.notes, 'Llamar antes de entregar');
+    assert.equal(detail.document.descripcion, 'Figura personalizada');
+    assert.deepEqual(detail.document.notas, ['Pago contra entrega']);
+    assert.equal(detail.document.envio.direccion, 'Av. Reforma');
+    assert.equal(detail.totals.total, 11600);
+
+    const updated = await fetch(`${base}/api/quotes/${quoteId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customer_name: 'Cliente con envío',
+        date: '2026-12-04',
+        description: 'Figura actualizada',
+        notes: 'Pago contra entrega',
+        markup_percent: 0,
+        total_cost: 116,
+        quantity: 1,
+        shipping: {
+          address: 'Av. Juárez',
+          address_ext: '45',
+          postal_code: '44100',
+          city: 'Guadalajara',
+          state: 'Jalisco',
+          notes: 'Dejar en recepción',
+        },
+      }),
+    });
+    assert.equal(updated.status, 200);
+
+    const updatedDetail = await (await fetch(`${base}/api/quotes/${quoteId}`)).json();
+    assert.equal(updatedDetail.description, 'Figura actualizada');
+    assert.equal(updatedDetail.shipping.address, 'Av. Juárez');
+    assert.equal(updatedDetail.shipping.city, 'Guadalajara');
+    assert.equal(updatedDetail.shipping.notes, 'Dejar en recepción');
+  });
+
   await t.test('elimina la cotización y sus archivos de imagen', async () => {
     const created = await fetch(`${base}/api/quotes`, {
       method: 'POST',

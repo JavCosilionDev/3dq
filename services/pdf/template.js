@@ -414,6 +414,50 @@ function renderImageHtml(document, totalData, settings) {
     `;
   }).join('');
 
+  const descriptionBlock = document.descripcion
+    ? `
+      <div class="text-block">
+        <div class="section-title">${labels.jobDescription}</div>
+        <p>${escapeHtml(document.descripcion)}</p>
+      </div>
+    `
+    : '';
+
+  const notesBlock = document.notas.length > 0
+    ? `
+      <div class="text-block">
+        <div class="section-title">${labels.notes}</div>
+        ${document.notas.map((note) => `<p>${escapeHtml(note)}</p>`).join('')}
+      </div>
+    `
+    : '';
+
+  const shipping = document.envio || {};
+  const shippingFields = [
+    [labels.address, shipping.direccion],
+    [labels.addressExt, shipping.numero_ext],
+    [labels.addressInt, shipping.numero_int],
+    [labels.postalCode, shipping.codigo_postal],
+    [labels.city, shipping.ciudad],
+    [labels.state, shipping.estado],
+  ].filter(([, value]) => value);
+
+  const shippingBlock = shippingFields.length > 0 || shipping.nota_entrega
+    ? `
+      <div class="shipping">
+        <div class="section-title">${labels.delivery}</div>
+        ${shippingFields.length > 0
+          ? `<div class="shipping-grid">${shippingFields.map(([label, value]) => `
+              <div><span>${escapeHtml(label)}</span><b>${escapeHtml(value)}</b></div>
+            `).join('')}</div>`
+          : ''}
+        ${shipping.nota_entrega
+          ? `<p class="delivery-note"><b>${labels.deliveryNotes}:</b> ${escapeHtml(shipping.nota_entrega)}</p>`
+          : ''}
+      </div>
+    `
+    : '';
+
   const discountLabel = totalData.discountPercent > 0
     ? `${labels.discount} (${totalData.discountPercent}%)`
     : labels.discount;
@@ -565,6 +609,29 @@ function renderImageHtml(document, totalData, settings) {
     .line-name { flex: 1; overflow-wrap: anywhere; }
     .line-value { font-weight: 700; white-space: nowrap; }
     .muted { color: #6B778C; font-size: 12px; }
+    .text-block { margin-bottom: 18px; }
+    .text-block p {
+      margin: 4px 0 0 0;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #39465C;
+      white-space: pre-wrap;
+    }
+    .shipping { margin-bottom: 18px; }
+    .shipping-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 20px;
+    }
+    .shipping-grid span {
+      display: block;
+      font-size: 11px;
+      color: #5C6B84;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+    .shipping-grid b { display: block; font-size: 14px; color: #333333; margin-top: 2px; }
+    .delivery-note { margin: 10px 0 0 0; font-size: 13px; color: #39465C; }
     .totals {
       background: #F7FAFF;
       border: 1px solid #DAE7FE;
@@ -622,6 +689,9 @@ function renderImageHtml(document, totalData, settings) {
       ${duration ? `<div class="chips">${duration}</div>` : ''}
       <div class="section-title">${labels.description}</div>
       <div class="lines">${conceptRows}</div>
+      ${descriptionBlock}
+      ${shippingBlock}
+      ${notesBlock}
       <div class="totals">
         ${totalRows}
         <div class="total-final">

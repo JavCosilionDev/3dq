@@ -88,7 +88,7 @@ function MergeQuotesPage() {
         throw new Error(data.error || t('errors.merge'));
       }
 
-      navigate(`/quote/${data.quote_id}/document`);
+      navigate(`/quote/${data.quote_id}`);
     } catch (mergeError) {
       setError(mergeError.message);
     } finally {

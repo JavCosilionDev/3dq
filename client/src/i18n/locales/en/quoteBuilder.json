@@ -12,6 +12,7 @@
   "steps": {
     "info": "Details",
     "hardware": "Hardware",
+    "shipping": "Shipping",
     "labour": "Labour",
     "summary": "Summary",
     "filamentPrinting": "Filament & printing"
@@ -35,6 +36,7 @@
     "markup": "Markup",
     "discount": "Discount",
     "quantity": "Quantity",
+    "descriptionField": "Description",
     "notes": "Notes (optional)"
   },
   "filament": {
@@ -70,6 +72,20 @@
     "count_one": "{{count}} part",
     "count_other": "{{count}} parts",
     "total": "Hardware total: {{value}}"
+  },
+  "shipping": {
+    "title": "Shipping",
+    "description": "Delivery details shown in the PNG image.",
+    "add": "Add shipping",
+    "remove": "Remove shipping",
+    "empty": "This quote has no shipping added.",
+    "address": "Address",
+    "addressExt": "Ext. no.",
+    "addressInt": "Int. no.",
+    "postalCode": "ZIP",
+    "city": "City",
+    "state": "State",
+    "notes": "Delivery notes"
   },
   "print": {
     "title": "Printing",

@@ -73,3 +73,35 @@ test('omite el footer y la fecha superior de la imagen PNG', () => {
   assert.doesNotMatch(html, /class="date"/);
   assert.equal(html.split(formatDate(document.fecha_emision)).length - 1, 1);
 });
+
+test('incluye descripción, notas y datos de envío en la imagen PNG', () => {
+  const base = buildDocument([
+    { filename: 'frente.png', archivo: LOGO_PATH, mime_type: 'image/png', primaria: true },
+  ]);
+  const { document, totals } = normalizeDocument({
+    ...base,
+    descripcion: 'Figura personalizada en dos colores',
+    notas: ['Pago del 50% como anticipo', 'Entrega en dos semanas'],
+    envio: {
+      monto: 0,
+      lleva_iva: false,
+      nota_entrega: 'Llamar antes de entregar',
+      direccion: 'Av. Reforma',
+      numero_ext: '123',
+      numero_int: '4B',
+      codigo_postal: '06600',
+      ciudad: 'Ciudad de México',
+      estado: 'CDMX',
+    },
+  });
+  const html = renderImageHtml(document, totals, settings());
+
+  assert.match(html, /Descripción del trabajo/);
+  assert.match(html, /Figura personalizada en dos colores/);
+  assert.match(html, /Pago del 50% como anticipo/);
+  assert.match(html, /Entrega en dos semanas/);
+  assert.match(html, /Delivery|Entrega/);
+  assert.match(html, /Av\. Reforma/);
+  assert.match(html, /Llamar antes de entregar/);
+  assert.match(html, /class="shipping-grid"/);
+});

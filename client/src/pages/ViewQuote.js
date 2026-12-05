@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
@@ -29,16 +29,18 @@ import {
 } from '@mui/material';
 import {
   Add as AddIcon,
+  AddPhotoAlternate as AddPhotoAlternateIcon,
   ArrowBack as ArrowBackIcon,
   Delete as DeleteIcon,
-  Description as DescriptionIcon,
   Download as DownloadIcon,
   Edit as EditIcon,
   FileCopy as FileCopyIcon,
   Image as ImageIcon,
   MoreVert as MoreVertIcon,
   PictureAsPdf as PictureAsPdfIcon,
-  PointOfSale as PointOfSaleIcon
+  PointOfSale as PointOfSaleIcon,
+  Star as StarIcon,
+  StarBorder as StarBorderIcon
 } from '@mui/icons-material';
 import SettingsContext from '../context/SettingsContext';
 
@@ -84,7 +86,9 @@ function ViewQuote() {
   const [deleting, setDeleting] = useState(false);
   const [generatingPdf, setGeneratingPdf] = useState(false);
   const [generatingPng, setGeneratingPng] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const fileInputRef = useRef(null);
   const [saleDialogOpen, setSaleDialogOpen] = useState(false);
   const [savingSale, setSavingSale] = useState(false);
   const [menuAnchor, setMenuAnchor] = useState(null);
@@ -189,6 +193,82 @@ function ViewQuote() {
       setActionError(pngError.message);
     } finally {
       setGeneratingPng(false);
+    }
+  };
+
+  const refreshImages = async () => {
+    const response = await fetch(`/api/quotes/${id}/images`);
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || t('errors.loadImages'));
+    setQuote((current) => (current ? { ...current, images: data.images || [] } : current));
+  };
+
+  const handleImageUpload = (file) => {
+    if (!file) return;
+
+    if (file.size > 12 * 1024 * 1024) {
+      setActionError(t('errors.imageTooLarge'));
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = async () => {
+      setUploadingImage(true);
+      setActionError(null);
+
+      try {
+        const response = await fetch(`/api/quotes/${id}/images`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            filename: file.name,
+            mime_type: file.type || 'image/png',
+            data: reader.result
+          })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || t('errors.uploadImage'));
+        await refreshImages();
+      } catch (uploadError) {
+        setActionError(uploadError.message);
+      } finally {
+        setUploadingImage(false);
+        if (fileInputRef.current) fileInputRef.current.value = '';
+      }
+    };
+
+    reader.readAsDataURL(file);
+  };
+
+  const markPrimaryImage = async (image) => {
+    setActionError(null);
+
+    try {
+      const response = await fetch(`/api/quotes/${id}/images/${image.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ is_primary: !image.is_primary })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || t('errors.updateImage'));
+      await refreshImages();
+    } catch (imageError) {
+      setActionError(imageError.message);
+    }
+  };
+
+  const removeImage = async (imageId) => {
+    if (!window.confirm(t('image.confirmDelete'))) return;
+
+    setActionError(null);
+
+    try {
+      const response = await fetch(`/api/quotes/${id}/images/${imageId}`, { method: 'DELETE' });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || t('errors.deleteImage'));
+      await refreshImages();
+    } catch (imageError) {
+      setActionError(imageError.message);
     }
   };
 
@@ -326,13 +406,10 @@ function ViewQuote() {
           <Button
             variant="contained"
             component={Link}
-            to={hasBreakdown ? `/quote/edit/${id}` : `/quote/${id}/document`}
+            to={`/quote/edit/${id}`}
             startIcon={<EditIcon />}
           >
-            {hasBreakdown ? t('actions.editQuote') : t('actions.editDocument')}
-          </Button>
-          <Button variant="outlined" component={Link} to={`/quote/${id}/document`} startIcon={<DescriptionIcon />}>
-            {t('actions.pdfDocument')}
+            {t('actions.editQuote')}
           </Button>
           <Button variant="outlined" onClick={() => generatePdf(false)} startIcon={<PictureAsPdfIcon />} disabled={generatingPdf}>
             {generatingPdf ? t('actions.generating') : t('actions.viewPdf')}
@@ -441,10 +518,16 @@ function ViewQuote() {
                 <Typography variant="caption" color="text.secondary">{t('customer.sales')}</Typography>
                 <Typography>{soldCount}</Typography>
               </Grid>
+              {quote.description && (
+                <Grid item xs={12}>
+                  <Typography variant="caption" color="text.secondary">{t('customer.description')}</Typography>
+                  <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>{quote.description}</Typography>
+                </Grid>
+              )}
               {quote.notes && (
                 <Grid item xs={12}>
                   <Typography variant="caption" color="text.secondary">{t('customer.notes')}</Typography>
-                  <Typography variant="body2">{quote.notes}</Typography>
+                  <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>{quote.notes}</Typography>
                 </Grid>
               )}
             </Grid>
@@ -586,23 +669,28 @@ function ViewQuote() {
                 </Typography>
               )}
 
-              <Divider sx={{ my: 2 }} />
+            </Paper>
+          )}
+
+          {quote.totals && (
+            <Paper sx={{ p: 3, mb: 3 }}>
+              <Typography variant="h6" sx={{ mb: 2 }}>{t('calculatedTotals.title')}</Typography>
               <Grid container spacing={2}>
                 <Grid item xs={6} sm={3}>
-                  <Typography variant="caption" color="text.secondary">{t('materials.subtotal')}</Typography>
-                  <Typography>{money(total - estimatedIva, currency)}</Typography>
+                  <Typography variant="caption" color="text.secondary">{t('calculatedTotals.subtotal')}</Typography>
+                  <Typography fontWeight="bold">{money(quote.totals.subtotal / 100, currency)}</Typography>
                 </Grid>
                 <Grid item xs={6} sm={3}>
-                  <Typography variant="caption" color="text.secondary">{t('materials.iva', { rate: taxRate })}</Typography>
-                  <Typography>{money(estimatedIva, currency)}</Typography>
+                  <Typography variant="caption" color="text.secondary">{t('calculatedTotals.discount')}</Typography>
+                  <Typography fontWeight="bold">{money(quote.totals.discount / 100, currency)}</Typography>
                 </Grid>
                 <Grid item xs={6} sm={3}>
-                  <Typography variant="caption" color="text.secondary">{t('materials.discount')}</Typography>
-                  <Typography>{Number(quote.discount_percent || 0)}%</Typography>
+                  <Typography variant="caption" color="text.secondary">{t('calculatedTotals.tax')}</Typography>
+                  <Typography fontWeight="bold">{money(quote.totals.tax / 100, currency)}</Typography>
                 </Grid>
                 <Grid item xs={6} sm={3}>
-                  <Typography variant="caption" color="text.secondary">{t('materials.total')}</Typography>
-                  <Typography fontWeight="bold">{money(total, currency)}</Typography>
+                  <Typography variant="caption" color="text.secondary">{t('calculatedTotals.total')}</Typography>
+                  <Typography fontWeight="bold" color="primary">{money(quote.totals.total / 100, currency)}</Typography>
                 </Grid>
               </Grid>
             </Paper>
@@ -663,10 +751,7 @@ function ViewQuote() {
 
         <Grid item xs={12} lg={4}>
           <Paper sx={{ p: 3, mb: 3 }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-              <Typography variant="h6">{t('image.title')}</Typography>
-              <Button size="small" component={Link} to={`/quote/${id}/document`}>{t('actions.manage')}</Button>
-            </Box>
+            <Typography variant="h6" sx={{ mb: 2 }}>{t('image.title')}</Typography>
             {galleryImages.length > 0 ? (
               <Box
                 sx={{
@@ -700,26 +785,69 @@ function ViewQuote() {
                 <Typography variant="body2">{t('image.noPrimary')}</Typography>
               </Box>
             )}
-            {images.length > 1 && (
-              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(54px, 1fr))', gap: 1, mt: 2 }}>
+            {images.length > 0 && (
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(80px, 1fr))', gap: 1, mt: 2 }}>
                 {images.map((image) => (
-                  <Box
-                    key={image.id}
-                    component="img"
-                    src={imageSrc(id, image)}
-                    alt={image.alt || image.filename}
-                    sx={{
-                      width: '100%',
-                      height: 54,
-                      objectFit: 'cover',
-                      borderRadius: 1,
-                      border: image.is_primary ? '2px solid' : '1px solid',
-                      borderColor: image.is_primary ? 'primary.main' : 'divider'
-                    }}
-                  />
+                  <Box key={image.id} sx={{ position: 'relative' }}>
+                    <Box
+                      component="img"
+                      src={imageSrc(id, image)}
+                      alt={image.alt || image.filename}
+                      sx={{
+                        width: '100%',
+                        height: 78,
+                        objectFit: 'cover',
+                        borderRadius: 1,
+                        border: image.is_primary ? '2px solid' : '1px solid',
+                        borderColor: image.is_primary ? 'primary.main' : 'divider'
+                      }}
+                    />
+                    <Box sx={{ position: 'absolute', top: 2, right: 2, display: 'flex', gap: 0.25 }}>
+                      <IconButton
+                        size="small"
+                        onClick={() => markPrimaryImage(image)}
+                        aria-label={t('image.markPrimary')}
+                        sx={{ backgroundColor: 'rgba(0,0,0,0.55)', color: image.is_primary ? '#FFD54F' : '#fff' }}
+                      >
+                        {image.is_primary ? <StarIcon fontSize="small" /> : <StarBorderIcon fontSize="small" />}
+                      </IconButton>
+                      <IconButton
+                        size="small"
+                        color="error"
+                        onClick={() => removeImage(image.id)}
+                        aria-label={t('image.deleteImage')}
+                        sx={{ backgroundColor: 'rgba(0,0,0,0.55)' }}
+                      >
+                        <DeleteIcon fontSize="small" />
+                      </IconButton>
+                    </Box>
+                  </Box>
                 ))}
               </Box>
             )}
+
+            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 2 }}>
+              <Button
+                size="small"
+                variant="outlined"
+                startIcon={<AddPhotoAlternateIcon />}
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploadingImage}
+              >
+                {uploadingImage ? t('image.uploading') : t('image.add')}
+              </Button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                hidden
+                onChange={(event) => handleImageUpload(event.target.files?.[0])}
+              />
+            </Box>
+
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2 }}>
+              {t('image.primaryHint')}
+            </Typography>
           </Paper>
 
           <Paper sx={{ p: 3 }}>

@@ -13,7 +13,12 @@
     "pdf": "Could not generate the PDF",
     "png": "Could not generate the image",
     "sale": "Could not save the sale",
-    "deleteSale": "Could not delete the sale"
+    "deleteSale": "Could not delete the sale",
+    "loadImages": "Could not load the images",
+    "uploadImage": "Could not upload the image",
+    "imageTooLarge": "The image exceeds 12 MB",
+    "updateImage": "Could not update the image",
+    "deleteImage": "Could not delete the image"
   },
   "actions": {
     "backToQuotes": "Back to quotes",
@@ -53,6 +58,7 @@
     "date": "Date",
     "quantity": "Quantity",
     "sales": "Sales",
+    "description": "Description",
     "notes": "Notes"
   },
   "documentProducts": {
@@ -78,6 +84,13 @@
     "discount": "Discount",
     "total": "Total"
   },
+  "calculatedTotals": {
+    "title": "Calculated totals",
+    "subtotal": "Subtotal",
+    "discount": "Discount",
+    "tax": "VAT",
+    "total": "Total"
+  },
   "sales": {
     "title": "Sales",
     "empty": "No sales recorded yet. You can register multiple sales for this quote.",
@@ -93,7 +106,13 @@
   },
   "image": {
     "title": "Product images",
-    "noPrimary": "No images"
+    "noPrimary": "No images",
+    "add": "Add image",
+    "uploading": "Uploading...",
+    "markPrimary": "Mark or unmark as primary",
+    "deleteImage": "Delete image",
+    "primaryHint": "You can mark several images as primary; they are arranged automatically in the PNG image.",
+    "confirmDelete": "Delete this image?"
   },
   "account": {
     "title": "Account summary",

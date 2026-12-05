@@ -174,6 +174,19 @@ function JobInfo({ formData, handleInputChange, isEditMode }) {
           </Grid>
           <Grid item xs={12}>
             <TextField
+              name="description"
+              label={t('jobInfo.descriptionField')}
+              value={formData.description || ''}
+              onChange={handleInputChange}
+              fullWidth
+              size="small"
+              multiline
+              minRows={2}
+              maxRows={4}
+            />
+          </Grid>
+          <Grid item xs={12}>
+            <TextField
               name="notes"
               label={t('jobInfo.notes')}
               value={formData.notes}

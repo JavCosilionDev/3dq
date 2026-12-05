@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
-const { buildDocument } = require('./document');
+const { mergeQuoteFilaments, resolveQuoteDocument } = require('./document');
 const { normalizeDocument } = require('./validate');
 const { renderHtml } = require('./template');
 const { renderPdf } = require('./renderer');
@@ -46,6 +46,7 @@ function getStoredDocument(db, quoteId) {
 function saveDocument(db, quoteId, input) {
   const { document, totals } = normalizeDocument({
     ...input,
+    items: mergeQuoteFilaments(db, quoteId, input.items),
     imagenes: documentImages(db, quoteId),
     source_quote_ids: input.source_quote_ids?.length ? input.source_quote_ids : [Number(quoteId)],
   });
@@ -74,9 +75,12 @@ function saveDocument(db, quoteId, input) {
 }
 
 function getDocument(db, quoteId) {
-  const stored = getStoredDocument(db, quoteId);
-  const input = stored || buildDocument(db, quoteId);
-  return normalizeDocument({ ...input, imagenes: documentImages(db, quoteId) });
+  const input = resolveQuoteDocument(db, quoteId, getStoredDocument(db, quoteId));
+  return normalizeDocument({
+    ...input,
+    items: mergeQuoteFilaments(db, quoteId, input.items),
+    imagenes: documentImages(db, quoteId),
+  });
 }
 
 function timestamp() {
@@ -107,9 +111,11 @@ async function exportQuotePdf(db, quoteId, inputDocument = null) {
   const templateVersion = settings.pdf_template_version || 'imprematica-v1';
   const documentLocale = ['en', 'es'].includes(settings.pdf_language) ? settings.pdf_language : 'es';
   const templateKey = `${templateVersion}-${documentLocale}`;
-  const stored = inputDocument || getStoredDocument(db, quoteId) || buildDocument(db, quoteId);
+  const stored = inputDocument
+    || resolveQuoteDocument(db, quoteId, getStoredDocument(db, quoteId));
   const { document, totals } = normalizeDocument({
     ...stored,
+    items: mergeQuoteFilaments(db, quoteId, stored.items),
     imagenes: documentImages(db, quoteId),
   });
   document.folio_salida = resolveOutputFolio(db, quoteId, document.folio_salida);

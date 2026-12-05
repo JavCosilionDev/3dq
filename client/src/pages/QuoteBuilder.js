@@ -24,8 +24,20 @@ import JobInfo from '../components/quote/JobInfo';
 import FilamentUsage, { buildFilamentRow } from '../components/quote/FilamentUsage';
 import HardwareUsage from '../components/quote/HardwareUsage';
 import PrintSetup from '../components/quote/PrintSetup';
+import Shipping from '../components/quote/Shipping';
 import Labour from '../components/quote/Labour';
 import CostSummary from '../components/quote/CostSummary';
+
+const EMPTY_SHIPPING = {
+  enabled: false,
+  address: '',
+  address_ext: '',
+  address_int: '',
+  postal_code: '',
+  city: '',
+  state: '',
+  notes: ''
+};
 
 function QuoteBuilder() {
   const navigate = useNavigate();
@@ -44,6 +56,7 @@ function QuoteBuilder() {
     t('steps.info'),
     t('steps.filamentPrinting'),
     t('steps.hardware'),
+    t('steps.shipping'),
     t('steps.labour'),
     t('steps.summary')
   ];
@@ -62,6 +75,7 @@ function QuoteBuilder() {
     customer_name: '',
     title: '',
     date: new Date().toISOString().split('T')[0],
+    description: '',
     notes: '',
     markup: 0,
     discount: 0,
@@ -70,6 +84,7 @@ function QuoteBuilder() {
   
   const [quoteFilaments, setQuoteFilaments] = useState([]);
   const [quoteHardware, setQuoteHardware] = useState([]);
+  const [shipping, setShipping] = useState({ ...EMPTY_SHIPPING });
   
   const [printSetup, setPrintSetup] = useState({
     printer_id: '',
@@ -168,6 +183,7 @@ function QuoteBuilder() {
           customer_name: data.customer_name,
           title: data.title || '',
           date: data.date,
+          description: data.description || '',
           notes: data.notes || '',
           markup: data.markup_percent || 0,
           discount: data.discount_percent || 0,
@@ -204,6 +220,31 @@ function QuoteBuilder() {
           })));
         }
         
+        // Populate shipping; notes alone keep the compact step.
+        if (data.shipping) {
+          const hasShippingDetails = [
+            'address',
+            'address_ext',
+            'address_int',
+            'postal_code',
+            'city',
+            'state'
+          ].some((field) => Boolean(data.shipping[field]));
+
+          setShipping({
+            enabled: hasShippingDetails,
+            address: data.shipping.address || '',
+            address_ext: data.shipping.address_ext || '',
+            address_int: data.shipping.address_int || '',
+            postal_code: data.shipping.postal_code || '',
+            city: data.shipping.city || '',
+            state: data.shipping.state || '',
+            notes: data.shipping.notes || ''
+          });
+        } else {
+          setShipping({ ...EMPTY_SHIPPING });
+        }
+
         // Populate print setup
         if (data.print_setup) {
           setPrintSetup({
@@ -364,9 +405,11 @@ function QuoteBuilder() {
           );
       case 2: // Hardware
         return true; // Hardware is optional
-      case 3: // Labour
+      case 3: // Shipping
+        return true; // Shipping is optional
+      case 4: // Labour
         return true; // Labour fields have defaults
-      case 4: // Summary
+      case 5: // Summary
         return true;
       default:
         return true;
@@ -384,6 +427,7 @@ function QuoteBuilder() {
         title: formData.title,
         customer_name: formData.customer_name,
         date: formData.date,
+        description: formData.description,
         notes: formData.notes,
         markup_percent: formData.markup,
         discount_percent: formData.discount,
@@ -438,7 +482,10 @@ function QuoteBuilder() {
               labour_rate_per_hour: parseFloat(labour.labour_rate_per_hour) || 0,
               total_cost: labour.total_cost
             }
-          : null
+          : null,
+
+        // Delivery data
+        shipping
       };
 
       // Save or update quote
@@ -515,13 +562,20 @@ function QuoteBuilder() {
         );
       case 3:
         return (
+          <Shipping
+            shipping={shipping}
+            setShipping={setShipping}
+          />
+        );
+      case 4:
+        return (
           <Labour 
             labour={labour} 
             setLabour={setLabour}
             currencySymbol={settings.currency_symbol}
           />
         );
-      case 4:
+      case 5:
         return (
           <CostSummary
             quoteFilaments={quoteFilaments}

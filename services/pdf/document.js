@@ -14,6 +14,26 @@ function resolveMaterial(db, filament) {
   return sanitizeMaterial(catalogEntry?.type || filament.filament_name);
 }
 
+function filamentItems(db, quoteId) {
+  const filaments = db.prepare('SELECT * FROM quote_filaments WHERE quote_id = ?').all(quoteId);
+
+  return filaments.map((filament) => ({
+    tipo: 'filamento',
+    material: resolveMaterial(db, filament),
+    gramos: Number(filament.grams_used) || 0,
+    color: filament.color_name || null,
+    color_hex: filament.color_hex || null,
+    purge_grams: Number(filament.purge_grams) || 0,
+    visible: true,
+  }));
+}
+
+function mergeQuoteFilaments(db, quoteId, items) {
+  const filaments = filamentItems(db, quoteId);
+  const rest = (Array.isArray(items) ? items : []).filter((item) => item.tipo !== 'filamento');
+  return filaments.length > 0 ? [...filaments, ...rest] : rest;
+}
+
 function buildDocument(db, quoteId) {
   const quote = db.prepare('SELECT * FROM quotes WHERE id = ?').get(quoteId);
   if (!quote) {
@@ -25,6 +45,7 @@ function buildDocument(db, quoteId) {
   const hardware = db.prepare('SELECT * FROM quote_hardware WHERE quote_id = ?').all(quoteId);
   const printSetup = db.prepare('SELECT * FROM quote_print_setup WHERE quote_id = ?').get(quoteId);
   const labour = db.prepare('SELECT * FROM quote_labour WHERE quote_id = ?').get(quoteId);
+  const shipping = db.prepare('SELECT * FROM quote_shipping WHERE quote_id = ?').get(quoteId) || null;
 
   const filamentCost = filaments.reduce((sum, item) => sum + Number(item.total_cost || 0), 0);
   const hardwareCost = hardware.reduce((sum, item) => sum + Number(item.total_cost || 0), 0);
@@ -46,15 +67,7 @@ function buildDocument(db, quoteId) {
     ? (Math.abs(realTotal - totalObjetivo) <= 1 ? 'real' : 'referencial')
     : 'sin_descuento';
 
-  const items = filaments.map((filament) => ({
-    tipo: 'filamento',
-    material: resolveMaterial(db, filament),
-    gramos: Number(filament.grams_used) || 0,
-    color: filament.color_name || null,
-    color_hex: filament.color_hex || null,
-    purge_grams: Number(filament.purge_grams) || 0,
-    visible: true,
-  }));
+  const items = filamentItems(db, quoteId);
 
   for (const item of hardware) {
     items.push({
@@ -85,6 +98,7 @@ function buildDocument(db, quoteId) {
     fecha_emision: quote.date,
     cliente: quote.customer_name,
     modelo_base: quote.title,
+    descripcion: quote.description || null,
     regalo: false,
     cantidad: quantity,
     moneda: settings.pdf_currency_code || 'MXN',
@@ -98,15 +112,40 @@ function buildDocument(db, quoteId) {
     envio: {
       monto: 0,
       lleva_iva: false,
-      nota_entrega: null,
+      nota_entrega: shipping?.notes || null,
+      direccion: shipping?.address || null,
+      numero_ext: shipping?.address_ext || null,
+      numero_int: shipping?.address_int || null,
+      codigo_postal: shipping?.postal_code || null,
+      ciudad: shipping?.city || null,
+      estado: shipping?.state || null,
     },
     duracion_minutos: Number(printSetup?.print_time || 0),
     items,
     mostrar_precios_por_item: false,
-    notas: [],
+    notas: quote.notes
+      ? quote.notes.split(/\r?\n/).map((note) => note.trim()).filter(Boolean)
+      : [],
     imagenes: documentImages(db, quoteId),
     source_quote_ids: [quote.id],
   };
 }
 
-module.exports = { buildDocument, resolveMaterial };
+function resolveQuoteDocument(db, quoteId, stored) {
+  const items = Array.isArray(stored?.items) ? stored.items : [];
+
+  // Merged quotes keep their product lines in the stored document.
+  if (stored && items.some((item) => item.tipo === 'producto')) {
+    return stored;
+  }
+
+  return buildDocument(db, quoteId);
+}
+
+module.exports = {
+  buildDocument,
+  filamentItems,
+  mergeQuoteFilaments,
+  resolveQuoteDocument,
+  resolveMaterial,
+};

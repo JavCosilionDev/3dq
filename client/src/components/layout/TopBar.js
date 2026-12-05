@@ -44,9 +44,6 @@ function TopBar() {
       case '/quote/new':
         return t('titles.newQuote');
       default:
-        if (location.pathname.endsWith('/document') && location.pathname.startsWith('/quote/')) {
-          return t('titles.document');
-        }
         if (location.pathname.startsWith('/quote/edit/')) {
           return t('titles.editQuote');
         }

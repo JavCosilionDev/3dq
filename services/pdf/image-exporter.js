@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const { buildDocument } = require('./document');
+const { mergeQuoteFilaments, resolveQuoteDocument } = require('./document');
 const { normalizeDocument } = require('./validate');
 const { renderImageHtml } = require('./template');
 const { renderPng } = require('./renderer');
@@ -46,9 +46,11 @@ async function exportQuotePng(db, quoteId, inputDocument = null) {
   const templateVersion = settings.pdf_template_version || 'imprematica-v1';
   const documentLocale = ['en', 'es'].includes(settings.pdf_language) ? settings.pdf_language : 'es';
   const templateKey = `${templateVersion}-${documentLocale}`;
-  const stored = inputDocument || getStoredDocument(db, quoteId) || buildDocument(db, quoteId);
+  // The PNG is built from the quote definition; the document editor is obsolete.
+  const stored = resolveQuoteDocument(db, quoteId, getStoredDocument(db, quoteId));
   const { document, totals } = normalizeDocument({
     ...stored,
+    items: mergeQuoteFilaments(db, quoteId, stored.items),
     imagenes: documentImages(db, quoteId),
   });
   document.folio_salida = resolveOutputFolio(db, quoteId, document.folio_salida);
