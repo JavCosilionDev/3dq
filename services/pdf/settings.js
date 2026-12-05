@@ -11,6 +11,17 @@ const DEFAULTS = {
   pdf_language: 'es',
   ui_language: 'en',
   pdf_shipping_note: 'Entrega estimada: 2 días hábiles en promedio.',
+  ticket_thanks: 'Gracias por tu compra ♥',
+  ticket_warranty: 'Este producto cuenta con 2 semanas de garantía a partir de la fecha de entrega.',
+  ticket_care_note: 'Para conservarlo en buen estado evita la exposición prolongada al sol.',
+  ticket_closing: 'Esperamos que te guste :)',
+  ticket_social_instagram: '@imprematica',
+  ticket_social_facebook: '',
+  ticket_social_x: '',
+  ticket_social_tiktok: '',
+  ticket_social_whatsapp: '',
+  ticket_social_youtube: '',
+  ticket_social_website: 'imprematica.com',
 };
 
 function getSettings(db) {

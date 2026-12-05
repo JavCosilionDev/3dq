@@ -8,6 +8,7 @@ const {
 } = require('../services/pdf/exporter');
 const {
   exportQuotePng,
+  exportQuoteTicket,
   listImageExports,
   resolveImageExportFile,
 } = require('../services/pdf/image-exporter');
@@ -85,6 +86,20 @@ module.exports = (db) => {
     }
   });
 
+  router.post('/quotes/:id/ticket', async (req, res) => {
+    try {
+      const result = await exportQuoteTicket(db, req.params.id);
+      res.status(result.reused ? 200 : 201).json({
+        filename: result.filename,
+        folio: result.folio,
+        reused: result.reused,
+        url: `/api/ticket-exports/${encodeURIComponent(result.filename)}`,
+      });
+    } catch (error) {
+      sendError(res, error);
+    }
+  });
+
   router.get('/quotes/:id/image-exports', (req, res) => {
     try {
       res.json(listImageExports(db, req.params.id));
@@ -93,7 +108,7 @@ module.exports = (db) => {
     }
   });
 
-  router.get('/image-exports/:filename', (req, res) => {
+  function sendImage(req, res) {
     try {
       const filePath = resolveImageExportFile(req.params.filename);
       const disposition = req.query.download === '1' ? 'attachment' : 'inline';
@@ -103,7 +118,10 @@ module.exports = (db) => {
     } catch (error) {
       sendError(res, error);
     }
-  });
+  }
+
+  router.get('/image-exports/:filename', sendImage);
+  router.get('/ticket-exports/:filename', sendImage);
 
   router.get('/pdf/exports/:filename', (req, res) => {
     try {

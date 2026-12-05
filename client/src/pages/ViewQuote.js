@@ -36,8 +36,8 @@ import {
   FileCopy as FileCopyIcon,
   Image as ImageIcon,
   MoreVert as MoreVertIcon,
-  PictureAsPdf as PictureAsPdfIcon,
   PointOfSale as PointOfSaleIcon,
+  ReceiptLong as ReceiptLongIcon,
   Star as StarIcon,
   StarBorder as StarBorderIcon
 } from '@mui/icons-material';
@@ -83,8 +83,8 @@ function ViewQuote() {
   const [actionError, setActionError] = useState(null);
   const [duplicating, setDuplicating] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [generatingPdf, setGeneratingPdf] = useState(false);
   const [generatingPng, setGeneratingPng] = useState(false);
+  const [generatingTicket, setGeneratingTicket] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [imageToDelete, setImageToDelete] = useState(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -158,43 +158,36 @@ function ViewQuote() {
     }
   };
 
-  const generatePdf = async (download = false) => {
-    setGeneratingPdf(true);
+  const downloadImage = async (endpoint, errorMessage, setGenerating) => {
+    setGenerating(true);
     setActionError(null);
     try {
-      const response = await fetch(`/api/quotes/${id}/pdf`, {
+      const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({})
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || t('errors.pdf'));
-      window.open(download ? `${data.url}?download=1` : data.url, '_blank');
-    } catch (pdfError) {
-      setActionError(pdfError.message);
+      if (!response.ok) throw new Error(data.error || errorMessage);
+      window.open(`${data.url}?download=1`, '_blank');
+    } catch (imageError) {
+      setActionError(imageError.message);
     } finally {
-      setGeneratingPdf(false);
+      setGenerating(false);
     }
   };
 
-  const generatePng = async () => {
-    setGeneratingPng(true);
-    setActionError(null);
-    try {
-      const response = await fetch(`/api/quotes/${id}/png`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({})
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || t('errors.png'));
-      window.open(`${data.url}?download=1`, '_blank');
-    } catch (pngError) {
-      setActionError(pngError.message);
-    } finally {
-      setGeneratingPng(false);
-    }
-  };
+  const generatePng = () => downloadImage(
+    `/api/quotes/${id}/png`,
+    t('errors.quoteImage'),
+    setGeneratingPng
+  );
+
+  const generateTicket = () => downloadImage(
+    `/api/quotes/${id}/ticket`,
+    t('errors.ticket'),
+    setGeneratingTicket
+  );
 
   const refreshImages = async () => {
     const response = await fetch(`/api/quotes/${id}/images`);
@@ -421,14 +414,11 @@ function ViewQuote() {
           >
             {t('actions.editQuote')}
           </Button>
-          <Button variant="outlined" onClick={() => generatePdf(false)} startIcon={<PictureAsPdfIcon />} disabled={generatingPdf}>
-            {generatingPdf ? t('actions.generating') : t('actions.viewPdf')}
+          <Button variant="outlined" onClick={generatePng} startIcon={generatingPng ? <CircularProgress size={18} /> : <DownloadIcon />} disabled={generatingPng}>
+            {generatingPng ? t('actions.generating') : t('actions.downloadQuoteImage')}
           </Button>
-          <Button variant="outlined" onClick={() => generatePdf(true)} startIcon={<DownloadIcon />} disabled={generatingPdf}>
-            {t('actions.downloadPdf')}
-          </Button>
-          <Button variant="outlined" onClick={generatePng} startIcon={<ImageIcon />} disabled={generatingPng}>
-            {generatingPng ? t('actions.generating') : t('actions.downloadPng')}
+          <Button variant="outlined" onClick={generateTicket} startIcon={generatingTicket ? <CircularProgress size={18} /> : <ReceiptLongIcon />} disabled={generatingTicket}>
+            {generatingTicket ? t('actions.generating') : t('actions.downloadTicket')}
           </Button>
         </Box>
         <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', ml: 'auto' }}>

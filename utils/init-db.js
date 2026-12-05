@@ -176,7 +176,18 @@ function initDb() {
     { key: 'pdf_currency_code', value: 'MXN' },
     { key: 'pdf_language', value: 'es' },
     { key: 'ui_language', value: 'en' },
-    { key: 'pdf_shipping_note', value: 'Entrega estimada: 2 días hábiles en promedio.' }
+    { key: 'pdf_shipping_note', value: 'Entrega estimada: 2 días hábiles en promedio.' },
+    { key: 'ticket_thanks', value: 'Gracias por tu compra ♥' },
+    { key: 'ticket_warranty', value: 'Este producto cuenta con 2 semanas de garantía a partir de la fecha de entrega.' },
+    { key: 'ticket_care_note', value: 'Para conservarlo en buen estado evita la exposición prolongada al sol.' },
+    { key: 'ticket_closing', value: 'Esperamos que te guste :)' },
+    { key: 'ticket_social_instagram', value: '@imprematica' },
+    { key: 'ticket_social_facebook', value: '' },
+    { key: 'ticket_social_x', value: '' },
+    { key: 'ticket_social_tiktok', value: '' },
+    { key: 'ticket_social_whatsapp', value: '' },
+    { key: 'ticket_social_youtube', value: '' },
+    { key: 'ticket_social_website', value: 'imprematica.com' }
   ];
 
   const insertSetting = db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)');

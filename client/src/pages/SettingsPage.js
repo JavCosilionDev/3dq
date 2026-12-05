@@ -50,7 +50,18 @@ function SettingsPage() {
     pdf_logo_path: 'assets/images/imprematica-logo.png',
     pdf_template_version: 'imprematica-v1',
     pdf_currency_code: 'MXN',
-    pdf_shipping_note: 'Entrega estimada: 2 días hábiles en promedio.'
+    pdf_shipping_note: 'Entrega estimada: 2 días hábiles en promedio.',
+    ticket_thanks: 'Gracias por tu compra ♥',
+    ticket_warranty: 'Este producto cuenta con 2 semanas de garantía a partir de la fecha de entrega.',
+    ticket_care_note: 'Para conservarlo en buen estado evita la exposición prolongada al sol.',
+    ticket_closing: 'Esperamos que te guste :)',
+    ticket_social_instagram: '@imprematica',
+    ticket_social_facebook: '',
+    ticket_social_x: '',
+    ticket_social_tiktok: '',
+    ticket_social_whatsapp: '',
+    ticket_social_youtube: '',
+    ticket_social_website: 'imprematica.com'
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -77,7 +88,20 @@ function SettingsPage() {
         pdf_logo_path: settings.pdf_logo_path || 'assets/images/imprematica-logo.png',
         pdf_template_version: settings.pdf_template_version || 'imprematica-v1',
         pdf_currency_code: settings.pdf_currency_code || 'MXN',
-        pdf_shipping_note: settings.pdf_shipping_note || 'Entrega estimada: 2 días hábiles en promedio.'
+        pdf_shipping_note: settings.pdf_shipping_note || 'Entrega estimada: 2 días hábiles en promedio.',
+        ticket_thanks: settings.ticket_thanks || 'Gracias por tu compra ♥',
+        ticket_warranty: settings.ticket_warranty
+          || 'Este producto cuenta con 2 semanas de garantía a partir de la fecha de entrega.',
+        ticket_care_note: settings.ticket_care_note
+          || 'Para conservarlo en buen estado evita la exposición prolongada al sol.',
+        ticket_closing: settings.ticket_closing || 'Esperamos que te guste :)',
+        ticket_social_instagram: settings.ticket_social_instagram || '',
+        ticket_social_facebook: settings.ticket_social_facebook || '',
+        ticket_social_x: settings.ticket_social_x || '',
+        ticket_social_tiktok: settings.ticket_social_tiktok || '',
+        ticket_social_whatsapp: settings.ticket_social_whatsapp || '',
+        ticket_social_youtube: settings.ticket_social_youtube || '',
+        ticket_social_website: settings.ticket_social_website || ''
       });
       setLoading(false);
     }
@@ -408,14 +432,133 @@ function SettingsPage() {
                 helperText={t('pdfCurrencyHint')}
               />
             </Grid>
+          </Grid>
+        </CardContent>
+      </Card>
+
+      <Card sx={{ mb: 4, backgroundColor: 'background.paper' }}>
+        <CardHeader title={t('ticketSection')} />
+        <CardContent>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            {t('ticketHint')}
+          </Typography>
+          <Grid container spacing={3}>
             <Grid item xs={12} sm={6}>
               <TextField
-                name="pdf_shipping_note"
-                label={t('shippingNote')}
-                value={formData.pdf_shipping_note}
+                name="ticket_thanks"
+                label={t('ticketThanks')}
+                value={formData.ticket_thanks}
                 onChange={handleInputChange}
                 fullWidth
-                helperText={t('shippingHint')}
+                helperText={t('ticketThanksHint')}
+              />
+            </Grid>
+            <Grid item xs={12} sm={6}>
+              <TextField
+                name="ticket_closing"
+                label={t('ticketClosing')}
+                value={formData.ticket_closing}
+                onChange={handleInputChange}
+                fullWidth
+                helperText={t('ticketClosingHint')}
+              />
+            </Grid>
+            <Grid item xs={12}>
+              <TextField
+                name="ticket_warranty"
+                label={t('ticketWarranty')}
+                value={formData.ticket_warranty}
+                onChange={handleInputChange}
+                fullWidth
+                multiline
+                minRows={2}
+                helperText={t('ticketWarrantyHint')}
+              />
+            </Grid>
+            <Grid item xs={12}>
+              <TextField
+                name="ticket_care_note"
+                label={t('ticketCareNote')}
+                value={formData.ticket_care_note}
+                onChange={handleInputChange}
+                fullWidth
+                multiline
+                minRows={2}
+                helperText={t('ticketCareHint')}
+              />
+            </Grid>
+          </Grid>
+
+          <Divider sx={{ my: 3 }} />
+
+          <Typography variant="subtitle1" fontWeight="bold">
+            {t('ticketSocials')}
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            {t('ticketSocialsHint')}
+          </Typography>
+          <Grid container spacing={3}>
+            <Grid item xs={12} sm={6} md={4}>
+              <TextField
+                name="ticket_social_instagram"
+                label={t('ticketInstagram')}
+                value={formData.ticket_social_instagram}
+                onChange={handleInputChange}
+                fullWidth
+              />
+            </Grid>
+            <Grid item xs={12} sm={6} md={4}>
+              <TextField
+                name="ticket_social_facebook"
+                label={t('ticketFacebook')}
+                value={formData.ticket_social_facebook}
+                onChange={handleInputChange}
+                fullWidth
+              />
+            </Grid>
+            <Grid item xs={12} sm={6} md={4}>
+              <TextField
+                name="ticket_social_x"
+                label={t('ticketX')}
+                value={formData.ticket_social_x}
+                onChange={handleInputChange}
+                fullWidth
+              />
+            </Grid>
+            <Grid item xs={12} sm={6} md={4}>
+              <TextField
+                name="ticket_social_tiktok"
+                label={t('ticketTiktok')}
+                value={formData.ticket_social_tiktok}
+                onChange={handleInputChange}
+                fullWidth
+              />
+            </Grid>
+            <Grid item xs={12} sm={6} md={4}>
+              <TextField
+                name="ticket_social_whatsapp"
+                label={t('ticketWhatsapp')}
+                value={formData.ticket_social_whatsapp}
+                onChange={handleInputChange}
+                fullWidth
+              />
+            </Grid>
+            <Grid item xs={12} sm={6} md={4}>
+              <TextField
+                name="ticket_social_youtube"
+                label={t('ticketYoutube')}
+                value={formData.ticket_social_youtube}
+                onChange={handleInputChange}
+                fullWidth
+              />
+            </Grid>
+            <Grid item xs={12} sm={6} md={4}>
+              <TextField
+                name="ticket_social_website"
+                label={t('ticketWebsite')}
+                value={formData.ticket_social_website}
+                onChange={handleInputChange}
+                fullWidth
               />
             </Grid>
           </Grid>

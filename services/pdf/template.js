@@ -4,6 +4,7 @@ const { getLabels } = require('./labels');
 const { formatDate } = require('./dates');
 const { formatDuration } = require('./duration');
 const { formatMoney, formatGrams } = require('./money');
+const { socialLinks } = require('./social');
 
 const ROOT = path.join(__dirname, '..', '..');
 const CONFIG_DIR = process.env.CONFIG_DIR || path.join(ROOT, 'config');
@@ -417,7 +418,7 @@ function renderImageHtml(document, totalData, settings) {
   const descriptionBlock = document.descripcion
     ? `
       <div class="text-block">
-        <div class="section-title">${labels.jobDescription}</div>
+        <div class="section-title">${labels.description}</div>
         <p>${escapeHtml(document.descripcion)}</p>
       </div>
     `
@@ -687,7 +688,7 @@ function renderImageHtml(document, totalData, settings) {
         <div class="meta-item"><span>${labels.date}</span><b>${formatDate(document.fecha_emision)}</b></div>
       </div>
       ${duration ? `<div class="chips">${duration}</div>` : ''}
-      <div class="section-title">${labels.description}</div>
+      <div class="section-title">${labels.concepts}</div>
       <div class="lines">${conceptRows}</div>
       ${descriptionBlock}
       ${shippingBlock}
@@ -705,4 +706,341 @@ function renderImageHtml(document, totalData, settings) {
 </html>`;
 }
 
-module.exports = { renderHtml, renderImageHtml, escapeHtml };
+function ticketConceptLines(document, currencySymbol, decimals) {
+  const visible = document.items.filter((item) => item.visible !== false);
+  const materialTotals = new Map();
+
+  for (const item of visible) {
+    if (item.tipo !== 'filamento') continue;
+    const material = item.material || 'Material';
+    materialTotals.set(material, (materialTotals.get(material) || 0) + Number(item.gramos || 0));
+  }
+
+  const materialRows = [...materialTotals.entries()]
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([material, grams]) => `
+      <div class="ticket-item">
+        <span class="item-name">${escapeHtml(material)}</span>
+        <span class="item-value">${formatGrams(grams)}</span>
+      </div>
+    `).join('');
+
+  const otherRows = visible
+    .filter((item) => item.tipo !== 'filamento')
+    .map((item) => {
+      if (item.tipo === 'producto') {
+        const detail = (item.detalle || []).length > 0
+          ? `<div class="item-detail">${item.detalle.map((line) => `<div>${escapeHtml(line)}</div>`).join('')}</div>`
+          : '';
+        const price = document.mostrar_precios_por_item
+          ? `<span class="item-value">${formatMoney(Math.round(item.precio * 100), currencySymbol, decimals)}</span>`
+          : '';
+        return `
+          <div class="ticket-item">
+            <span class="item-name">${escapeHtml(item.texto)}${detail}</span>
+            ${price}
+          </div>
+        `;
+      }
+
+      return `
+        <div class="ticket-item">
+          <span class="item-name">${escapeHtml(item.texto)}</span>
+        </div>
+      `;
+    })
+    .join('');
+
+  return `${materialRows}${otherRows}`;
+}
+
+function renderTicketHtml(document, totalData, settings, options = {}) {
+  const labels = getLabels(settings.pdf_language);
+  const brandName = settings.pdf_brand_name || settings.company_name || labels.brand;
+  const currencySymbol = settings.currency_symbol || '$';
+  const decimals = document.precios_incluyen_iva ? 2 : 0;
+  const regularFont = dataUri(path.join(ROOT, 'assets/fonts/LiberationSans-Regular.ttf'), 'font/ttf');
+  const boldFont = dataUri(path.join(ROOT, 'assets/fonts/LiberationSans-Bold.ttf'), 'font/ttf');
+
+  const baseModel = document.modelo_base.toLowerCase();
+  const model = document.regalo && !baseModel.includes('regalo') && !baseModel.includes('gift')
+    ? `${document.modelo_base} + ${labels.gift}`
+    : document.modelo_base;
+
+  const items = ticketConceptLines(document, currencySymbol, decimals);
+
+  const description = document.descripcion
+    ? `<div class="ticket-block"><div class="section-title">${labels.description}</div><p>${escapeHtml(document.descripcion)}</p></div>`
+    : '';
+
+  const discountLabel = totalData.discountPercent > 0
+    ? `${labels.discount} (${totalData.discountPercent}%)`
+    : labels.discount;
+  const subtotalLabel = totalData.includesTax ? labels.subtotalWithTax : labels.subtotal;
+  const totalRows = [
+    [subtotalLabel, formatMoney(totalData.subtotal, currencySymbol, decimals)],
+    ...(totalData.showDiscount ? [[discountLabel, `-${formatMoney(totalData.discount, currencySymbol, decimals)}`]] : []),
+    ...(totalData.showNet ? [[labels.subtotalAfterDiscount, formatMoney(totalData.net, currencySymbol, decimals)]] : []),
+    ...(totalData.showTax ? [[`${labels.tax} (${totalData.taxPercent}%)`, formatMoney(totalData.tax, currencySymbol, decimals)]] : []),
+    ...(totalData.showShipping ? [[labels.shipping, formatMoney(totalData.shipping, currencySymbol, decimals)]] : []),
+  ].map(([label, value]) => `
+    <div class="ticket-total-row">
+      <span>${escapeHtml(label)}</span>
+      <b>${escapeHtml(value)}</b>
+    </div>
+  `).join('');
+
+  const payments = Array.isArray(options.payments) ? options.payments : [];
+  const paid = payments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
+  const totalUnits = totalData.total / 100;
+  const balance = Math.round((totalUnits - paid) * 100) / 100;
+  const paymentsBlock = payments.length > 0
+    ? `
+      <div class="ticket-block">
+        <div class="section-title">${labels.payments}</div>
+        ${payments.map((payment) => `
+          <div class="ticket-item">
+            <span class="item-name">${formatDate(payment.sale_date)} · ${escapeHtml(payment.payment_method || '-')}${payment.bank_reference ? ` · ${escapeHtml(payment.bank_reference)}` : ''}</span>
+            <span class="item-value">${formatMoney(Math.round(Number(payment.amount || 0) * 100), currencySymbol, 2)}</span>
+          </div>
+        `).join('')}
+        <div class="ticket-total-row paid-row">
+          <span>${labels.paid}</span>
+          <b>${formatMoney(Math.round(paid * 100), currencySymbol, 2)}</b>
+        </div>
+        <div class="ticket-total-row paid-row">
+          <span>${labels.balance}</span>
+          <b>${formatMoney(Math.round(balance * 100), currencySymbol, 2)}</b>
+        </div>
+      </div>
+    `
+    : '';
+
+  const thanks = settings.ticket_thanks || 'Gracias por tu compra ♥';
+  const warranty = settings.ticket_warranty || '';
+  const careNote = settings.ticket_care_note || '';
+  const closing = settings.ticket_closing || '';
+  const socials = socialLinks(settings);
+
+  const socialBlock = socials.length > 0
+    ? `<div class="socials">${socials.map((link) => `
+        <span class="social" title="${escapeHtml(link.label)}">${link.icon}<span>${escapeHtml(link.value)}</span></span>
+      `).join('')}</div>`
+    : '';
+
+  return `<!DOCTYPE html>
+<html lang="${settings.pdf_language === 'en' ? 'en' : 'es-MX'}">
+<head>
+  <meta charset="utf-8">
+  <title>${escapeHtml(brandName)} - ${escapeHtml(document.folio_salida)}</title>
+  <style>
+    @font-face {
+      font-family: 'Liberation Sans';
+      src: url('${regularFont}') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'Liberation Sans';
+      src: url('${boldFont}') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #F4F7FE;
+      color: #333333;
+      font-family: 'Liberation Sans', Arial, sans-serif;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .ticket {
+      width: 460px;
+      background: #FFFFFF;
+      border: 1px solid #FFE0C7;
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .ticket-head {
+      padding: 22px 24px 16px 24px;
+      background: linear-gradient(135deg, #FFF2E7 0%, #FFFFFF 70%);
+      border-bottom: 1px solid #FFE0C7;
+    }
+    .brand-name { font-size: 22px; font-weight: 700; line-height: 1.1; color: #FF6A00; }
+    .doc-type {
+      margin-top: 3px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+      color: #5C6B84;
+    }
+    .folio-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed #F0C3A6;
+    }
+    .folio-row span { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: #5C6B84; }
+    .folio-row b { font-size: 15px; color: #333333; }
+    .ticket-body { padding: 18px 24px 20px 24px; }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 18px;
+      margin-bottom: 16px;
+    }
+    .meta-grid span { display: block; font-size: 9.5px; letter-spacing: 0.8px; text-transform: uppercase; color: #5C6B84; }
+    .meta-grid b { display: block; font-size: 13px; margin-top: 2px; overflow-wrap: anywhere; }
+    .section-title {
+      margin: 16px 0 8px 0;
+      padding-bottom: 5px;
+      border-bottom: 1px solid #EEF4FF;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: #FF6A00;
+    }
+    .ticket-item {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 0;
+      border-bottom: 1px dotted #E4ECF9;
+      font-size: 12px;
+    }
+    .ticket-item:last-child { border-bottom: none; }
+    .item-name { flex: 1; overflow-wrap: anywhere; }
+    .item-value { font-weight: 700; white-space: nowrap; }
+    .item-detail { margin-top: 2px; font-size: 10.5px; color: #6B778C; }
+    .muted { color: #6B778C; font-size: 10.5px; }
+    .ticket-block p {
+      margin: 4px 0 0 0;
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: #39465C;
+      white-space: pre-wrap;
+    }
+    .totals {
+      margin-top: 18px;
+      padding: 12px 14px;
+      border: 1px solid #DAE7FE;
+      border-radius: 10px;
+      background: #F7FAFF;
+    }
+    .ticket-total-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 3px 0;
+      font-size: 11.5px;
+      color: #39465C;
+    }
+    .ticket-total-row b { color: #333333; }
+    .total-final {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      padding-top: 9px;
+      border-top: 1px solid #95BCFC;
+      font-size: 15px;
+      font-weight: 700;
+      color: #333333;
+    }
+    .total-final b { font-size: 22px; color: #FF6A00; }
+    .paid-row { margin-top: 3px; }
+    .ticket-foot {
+      padding: 20px 24px 24px 24px;
+      text-align: center;
+      background: #FFF9F4;
+      border-top: 1px dashed #F0C3A6;
+    }
+    .thanks { font-size: 19px; font-weight: 700; color: #FF6A00; }
+    .warranty {
+      margin-top: 9px;
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: #39465C;
+      white-space: pre-wrap;
+    }
+    .care {
+      margin-top: 8px;
+      font-size: 9.5px;
+      line-height: 1.4;
+      color: #6B778C;
+      white-space: pre-wrap;
+    }
+    .closing {
+      margin-top: 11px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #333333;
+      white-space: pre-wrap;
+    }
+    .socials {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 7px 13px;
+      margin-top: 14px;
+    }
+    .social {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10.5px;
+      color: #39465C;
+    }
+    .social-icon { flex: 0 0 auto; }
+  </style>
+</head>
+<body>
+  <div class="ticket">
+    <div class="ticket-head">
+      <div class="brand-name">${escapeHtml(brandName)}</div>
+      <div class="doc-type">${labels.ticket}</div>
+      <div class="folio-row">
+        <span>${labels.folio}</span>
+        <b>${escapeHtml(document.folio_salida)}</b>
+      </div>
+    </div>
+    <div class="ticket-body">
+      <div class="meta-grid">
+        <div><span>${labels.client}</span><b>${escapeHtml(document.cliente)}</b></div>
+        <div><span>${labels.date}</span><b>${formatDate(document.fecha_emision)}</b></div>
+        <div><span>${labels.model}</span><b>${escapeHtml(model)}</b></div>
+        <div><span>${labels.quantity}</span><b>${document.cantidad}</b></div>
+      </div>
+      <div class="section-title">${labels.concepts}</div>
+      ${items}
+      ${description}
+      <div class="totals">
+        ${totalRows}
+        <div class="total-final">
+          <span>${labels.total}</span>
+          <b>${formatMoney(totalData.total, currencySymbol, decimals)}</b>
+        </div>
+      </div>
+      ${paymentsBlock}
+    </div>
+    <div class="ticket-foot">
+      <div class="thanks">${escapeHtml(thanks)}</div>
+      ${warranty ? `<div class="warranty">${escapeHtml(warranty)}</div>` : ''}
+      ${careNote ? `<div class="care">${escapeHtml(careNote)}</div>` : ''}
+      ${closing ? `<div class="closing">${escapeHtml(closing)}</div>` : ''}
+      ${socialBlock}
+    </div>
+  </div>
+</body>
+</html>`;
+}
+
+module.exports = { renderHtml, renderImageHtml, renderTicketHtml, escapeHtml };

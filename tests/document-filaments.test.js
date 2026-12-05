@@ -4,6 +4,7 @@ const Database = require('better-sqlite3');
 const { mergeQuoteFilaments } = require('../services/pdf/document');
 const migration008 = require('../utils/migrations/008_quote_description_shipping');
 const migration009 = require('../utils/migrations/009_clients');
+const migration011 = require('../utils/migrations/011_ticket_wording');
 
 function createDb() {
   const db = new Database(':memory:');
@@ -109,6 +110,31 @@ test('la migración 009 agrega clientes y el vínculo en cotizaciones', () => {
 
     const quoteColumns = db.prepare('PRAGMA table_info(quotes)').all().map((column) => column.name);
     assert.ok(quoteColumns.includes('client_id'));
+  } finally {
+    db.close();
+  }
+});
+
+test('la migración 011 actualiza los textos por defecto del ticket', () => {
+  const db = new Database(':memory:');
+
+  try {
+    db.exec('CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT)');
+    db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)')
+      .run('ticket_thanks', 'Gracias por tu compra <3');
+    db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)')
+      .run('ticket_care_note', 'Para conservarla en buen estado evita la exposición prolongada al sol.');
+
+    migration011.up(db);
+
+    assert.equal(
+      db.prepare('SELECT value FROM settings WHERE key = ?').get('ticket_thanks').value,
+      'Gracias por tu compra ♥'
+    );
+    assert.equal(
+      db.prepare('SELECT value FROM settings WHERE key = ?').get('ticket_care_note').value,
+      'Para conservarlo en buen estado evita la exposición prolongada al sol.'
+    );
   } finally {
     db.close();
   }

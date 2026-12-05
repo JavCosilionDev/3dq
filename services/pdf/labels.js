@@ -41,6 +41,12 @@ const LABELS_BY_LOCALE = {
     state: 'Estado',
     deliveryNotes: 'Notas de entrega',
     shippingNote: 'Entrega estimada: 2 días hábiles en promedio.',
+    ticket: 'Ticket de entrega',
+    folio: 'Folio',
+    concepts: 'Conceptos',
+    payments: 'Pagos registrados',
+    paid: 'Pagado',
+    balance: 'Saldo pendiente',
   },
   en: {
     brand: 'Impremática',
@@ -74,6 +80,12 @@ const LABELS_BY_LOCALE = {
     state: 'State',
     deliveryNotes: 'Delivery notes',
     shippingNote: 'Estimated delivery: 2 business days on average.',
+    ticket: 'Delivery ticket',
+    folio: 'Folio',
+    concepts: 'Concepts',
+    payments: 'Recorded payments',
+    paid: 'Paid',
+    balance: 'Balance due',
   },
 };
 

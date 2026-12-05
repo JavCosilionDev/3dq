@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { mergeQuoteFilaments, resolveQuoteDocument } = require('./document');
 const { normalizeDocument } = require('./validate');
-const { renderImageHtml } = require('./template');
+const { renderImageHtml, renderTicketHtml } = require('./template');
 const { renderPng } = require('./renderer');
 const { getSettings } = require('./settings');
 const { ValidationError } = require('./errors');
@@ -14,7 +14,9 @@ const CONFIG_DIR = process.env.CONFIG_DIR || path.join(__dirname, '..', '..', 'c
 const IMAGE_DIR = path.join(CONFIG_DIR, 'pdf', 'images');
 const CURRENT_DIR = path.join(IMAGE_DIR, 'current');
 const HISTORY_DIR = path.join(IMAGE_DIR, 'history');
-const PNG_PATTERN = /^IMP\d{2}-\d{4}[a-z]?\.png$/;
+const PNG_PATTERN = /^IMP\d{2}-\d{4}[a-z]?(?:-ticket)?\.png$/;
+// Bump this when the image or ticket markup changes so cached files are rebuilt.
+const IMAGE_TEMPLATE_REVISION = 'imprematica-images-2026-12-05';
 
 function ensureDirectories() {
   fs.mkdirSync(CURRENT_DIR, { recursive: true });
@@ -41,12 +43,11 @@ function writeAtomic(filePath, contents) {
   fs.renameSync(tempPath, filePath);
 }
 
-async function exportQuotePng(db, quoteId, inputDocument = null) {
+function prepareQuote(db, quoteId) {
   const settings = getSettings(db);
   const templateVersion = settings.pdf_template_version || 'imprematica-v1';
   const documentLocale = ['en', 'es'].includes(settings.pdf_language) ? settings.pdf_language : 'es';
-  const templateKey = `${templateVersion}-${documentLocale}`;
-  // The PNG is built from the quote definition; the document editor is obsolete.
+  // Images are built from the quote definition; the document editor is obsolete.
   const stored = resolveQuoteDocument(db, quoteId, getStoredDocument(db, quoteId));
   const { document, totals } = normalizeDocument({
     ...stored,
@@ -61,8 +62,46 @@ async function exportQuotePng(db, quoteId, inputDocument = null) {
 
   ensureDirectories();
 
-  const filename = `${document.folio_salida}.png`;
-  const payloadHash = hashPayload(document, `${templateKey}-png`);
+  return { settings, templateVersion, documentLocale, document, totals };
+}
+
+function ticketSignature(settings) {
+  return {
+    brand_name: settings.pdf_brand_name,
+    brand_url: settings.pdf_brand_url,
+    thanks: settings.ticket_thanks,
+    warranty: settings.ticket_warranty,
+    care_note: settings.ticket_care_note,
+    closing: settings.ticket_closing,
+    instagram: settings.ticket_social_instagram,
+    facebook: settings.ticket_social_facebook,
+    x: settings.ticket_social_x,
+    tiktok: settings.ticket_social_tiktok,
+    whatsapp: settings.ticket_social_whatsapp,
+    youtube: settings.ticket_social_youtube,
+    website: settings.ticket_social_website,
+  };
+}
+
+function quotePayments(db, quoteId) {
+  return db.prepare(`
+    SELECT sale_date, amount, payment_method, bank_reference
+    FROM sales
+    WHERE quote_id = ?
+    ORDER BY sale_date ASC, id ASC
+  `).all(Number(quoteId));
+}
+
+async function exportQuoteImage(db, quoteId, kind) {
+  const isTicket = kind === 'ticket';
+  const { settings, templateVersion, documentLocale, document, totals } = prepareQuote(db, quoteId);
+  const typeSuffix = isTicket ? '-ticket' : '';
+  const templateKey = `${templateVersion}-${documentLocale}-${IMAGE_TEMPLATE_REVISION}${typeSuffix}`;
+  const filename = `${document.folio_salida}${typeSuffix}.png`;
+  const payments = isTicket ? quotePayments(db, quoteId) : [];
+  const payloadHash = isTicket
+    ? hashPayload({ document, ticket: ticketSignature(settings) }, `${templateKey}-png`)
+    : hashPayload(document, `${templateKey}-png`);
   const currentPath = path.join(CURRENT_DIR, filename);
   const latest = db.prepare(`
     SELECT * FROM quote_image_exports
@@ -75,8 +114,10 @@ async function exportQuotePng(db, quoteId, inputDocument = null) {
     return { filename, folio: document.folio_salida, reused: true, path: currentPath };
   }
 
-  const html = renderImageHtml(document, totals, settings);
-  const png = await renderPng(html);
+  const html = isTicket
+    ? renderTicketHtml(document, totals, settings, { payments })
+    : renderImageHtml(document, totals, settings);
+  const png = await renderPng(html, isTicket ? '.ticket' : '.card');
 
   archiveCurrentFile(filename);
   writeAtomic(currentPath, png);
@@ -90,7 +131,7 @@ async function exportQuotePng(db, quoteId, inputDocument = null) {
     filename,
     generated_at: new Date().toISOString(),
   };
-  writeAtomic(path.join(CURRENT_DIR, `${document.folio_salida}.json`), JSON.stringify(audit, null, 2));
+  writeAtomic(path.join(CURRENT_DIR, `${document.folio_salida}${typeSuffix}.json`), JSON.stringify(audit, null, 2));
 
   db.prepare(`
     INSERT INTO quote_image_exports (
@@ -98,9 +139,20 @@ async function exportQuotePng(db, quoteId, inputDocument = null) {
     ) VALUES (?, ?, ?, ?, ?)
   `).run(Number(quoteId), document.folio_salida, filename, payloadHash, templateKey);
 
-  saveDocument(db, quoteId, document);
+  // The full quote image keeps the normalized document used by merged quotes.
+  if (!isTicket) {
+    saveDocument(db, quoteId, document);
+  }
 
   return { filename, folio: document.folio_salida, reused: false, path: currentPath };
+}
+
+function exportQuotePng(db, quoteId) {
+  return exportQuoteImage(db, quoteId, 'quote');
+}
+
+function exportQuoteTicket(db, quoteId) {
+  return exportQuoteImage(db, quoteId, 'ticket');
 }
 
 function listImageExports(db, quoteId) {
@@ -128,6 +180,7 @@ function resolveImageExportFile(filename) {
 
 module.exports = {
   exportQuotePng,
+  exportQuoteTicket,
   listImageExports,
   resolveImageExportFile,
 };

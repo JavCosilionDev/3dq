@@ -96,7 +96,9 @@ test('incluye descripción, notas y datos de envío en la imagen PNG', () => {
   });
   const html = renderImageHtml(document, totals, settings());
 
-  assert.match(html, /Descripción del trabajo/);
+  assert.match(html, /<div class="section-title">Conceptos<\/div>/);
+  assert.match(html, /<div class="section-title">Descripción<\/div>/);
+  assert.doesNotMatch(html, /Descripción del trabajo/);
   assert.match(html, /Figura personalizada en dos colores/);
   assert.match(html, /Pago del 50% como anticipo/);
   assert.match(html, /Entrega en dos semanas/);
