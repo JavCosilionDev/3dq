@@ -3,6 +3,7 @@ const test = require('node:test');
 const Database = require('better-sqlite3');
 const { mergeQuoteFilaments } = require('../services/pdf/document');
 const migration008 = require('../utils/migrations/008_quote_description_shipping');
+const migration009 = require('../utils/migrations/009_clients');
 
 function createDb() {
   const db = new Database(':memory:');
@@ -89,6 +90,25 @@ test('la migración 008 agrega la descripción y la tabla de envío', () => {
     assert.ok(shippingColumns.includes('address'));
     assert.ok(shippingColumns.includes('postal_code'));
     assert.ok(shippingColumns.includes('notes'));
+  } finally {
+    db.close();
+  }
+});
+
+test('la migración 009 agrega clientes y el vínculo en cotizaciones', () => {
+  const db = new Database(':memory:');
+
+  try {
+    db.exec('CREATE TABLE quotes (id INTEGER PRIMARY KEY)');
+    migration009.up(db);
+
+    const clientColumns = db.prepare('PRAGMA table_info(clients)').all().map((column) => column.name);
+    assert.ok(clientColumns.includes('name'));
+    assert.ok(clientColumns.includes('phone'));
+    assert.ok(clientColumns.includes('email'));
+
+    const quoteColumns = db.prepare('PRAGMA table_info(quotes)').all().map((column) => column.name);
+    assert.ok(quoteColumns.includes('client_id'));
   } finally {
     db.close();
   }

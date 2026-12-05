@@ -1,0 +1,47 @@
+{
+  "title": "Clients",
+  "subtitle": "Defined clients and accumulated purchases.",
+  "add": "Add client",
+  "search": "Search by name, phone or email",
+  "empty": "No clients registered.",
+  "table": {
+    "name": "Client",
+    "contact": "Contact",
+    "quotes": "Quotes",
+    "purchases": "Accumulated purchases",
+    "sales_one": "{{count}} sale",
+    "sales_other": "{{count}} sales",
+    "status": "Status",
+    "actions": "Actions"
+  },
+  "status": {
+    "active": "Active",
+    "archived": "Archived"
+  },
+  "actions": {
+    "edit": "Edit client",
+    "archive": "Archive or unarchive client",
+    "delete": "Delete client",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saving": "Saving...",
+    "deleting": "Deleting..."
+  },
+  "dialog": {
+    "addTitle": "Add client",
+    "editTitle": "Edit client",
+    "name": "Name",
+    "phone": "Phone",
+    "email": "Email",
+    "notes": "Notes"
+  },
+  "deleteDialog": {
+    "title": "Delete client",
+    "content": "Delete the client \"{{name}}\"? This action cannot be undone."
+  },
+  "errors": {
+    "load": "Could not load clients",
+    "save": "Could not save the client",
+    "delete": "Could not delete the client"
+  }
+}

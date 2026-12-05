@@ -59,6 +59,9 @@
     "quantity": "Quantity",
     "sales": "Sales",
     "description": "Description",
+    "type": "Type",
+    "publicGeneral": "General public",
+    "definedClient": "Defined client",
     "notes": "Notes"
   },
   "documentProducts": {

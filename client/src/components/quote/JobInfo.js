@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  Autocomplete,
   Grid,
   TextField,
   Typography,
@@ -10,11 +11,20 @@ import {
 } from '@mui/material';
 import SettingsContext from '../../context/SettingsContext';
 
-function JobInfo({ formData, handleInputChange, isEditMode }) {
+function JobInfo({ formData, handleInputChange, handleClientChange, clients = [], isEditMode }) {
   const { settings } = useContext(SettingsContext);
   const { t } = useTranslation('quoteBuilder');
   const [nextQuoteNumber, setNextQuoteNumber] = useState('');
   const [loading, setLoading] = useState(!isEditMode);
+
+  const publicGeneral = { id: '', name: t('jobInfo.publicGeneral') };
+  const clientOptions = [
+    publicGeneral,
+    ...clients.map((client) => ({ id: client.id, name: client.name }))
+  ];
+  const selectedClient = clientOptions.find(
+    (client) => String(client.id) === String(formData.client_id || '')
+  ) || publicGeneral;
 
   // Fetch next quote number when component mounts (only for new quotes)
   useEffect(() => {
@@ -93,16 +103,35 @@ function JobInfo({ formData, handleInputChange, isEditMode }) {
             />
           </Grid>
           <Grid item xs={12} sm={6} md={3}>
-            <TextField
-              name="customer_name"
-              label={t('jobInfo.customer')}
-              value={formData.customer_name}
-              onChange={handleInputChange}
-              fullWidth
-              size="small"
-              required
+            <Autocomplete
+              options={clientOptions}
+              value={selectedClient}
+              onChange={(event, value) => handleClientChange(value || publicGeneral)}
+              getOptionLabel={(option) => option.name}
+              isOptionEqualToValue={(option, value) => String(option.id) === String(value.id)}
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  label={t('jobInfo.clientType')}
+                  size="small"
+                  helperText={clients.length === 0 ? t('jobInfo.noClients') : t('jobInfo.clientHint')}
+                />
+              )}
             />
           </Grid>
+          {!formData.client_id && (
+            <Grid item xs={12} sm={6} md={3}>
+              <TextField
+                name="customer_name"
+                label={t('jobInfo.customer')}
+                value={formData.customer_name}
+                onChange={handleInputChange}
+                fullWidth
+                size="small"
+                required
+              />
+            </Grid>
+          )}
           <Grid item xs={12} sm={6} md={3}>
             <TextField
               name="title"

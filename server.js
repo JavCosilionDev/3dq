@@ -159,6 +159,7 @@ const createSalesRoutes = require('./routes/sales');
 const createMergeRoutes = require('./routes/merge');
 const createImageRoutes = require('./routes/images');
 const createAnalyticsRoutes = require('./routes/analytics');
+const createClientRoutes = require('./routes/clients');
 
 // Initialize routes with the database instance
 const filamentRoutes = createFilamentRoutes(db);
@@ -174,6 +175,7 @@ const salesRoutes = createSalesRoutes(db);
 const mergeRoutes = createMergeRoutes(db);
 const imageRoutes = createImageRoutes(db);
 const analyticsRoutes = createAnalyticsRoutes(db);
+const clientRoutes = createClientRoutes(db);
 
 // Use routes
 app.use('/api/filaments', filamentRoutes);
@@ -190,6 +192,7 @@ app.use('/api', salesRoutes);
 app.use('/api', mergeRoutes);
 app.use('/api', imageRoutes);
 app.use('/api', analyticsRoutes);
+app.use('/api/clients', clientRoutes);
 
 // Unknown API routes must return JSON, not the SPA fallback.
 app.use('/api', (req, res) => {

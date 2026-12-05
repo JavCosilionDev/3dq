@@ -65,6 +65,7 @@ function QuoteBuilder() {
   const [filaments, setFilaments] = useState([]);
   const [hardwareItems, setHardwareItems] = useState([]);
   const [printers, setPrinters] = useState([]);
+  const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
@@ -72,6 +73,7 @@ function QuoteBuilder() {
   // Form states
   const [formData, setFormData] = useState({
     quote_number: '',
+    client_id: '',
     customer_name: '',
     title: '',
     date: new Date().toISOString().split('T')[0],
@@ -135,6 +137,14 @@ function QuoteBuilder() {
         const printersData = await printersResponse.json();
         setPrinters(printersData);
 
+        // Fetch active clients
+        const clientsResponse = await fetch('/api/clients/active');
+        if (!clientsResponse.ok) {
+          throw new Error(t('errors.fetchClients'));
+        }
+        const clientsData = await clientsResponse.json();
+        setClients(clientsData.clients || []);
+
         setLoading(false);
 
         // Only initialize with default values if we're not in edit mode
@@ -180,6 +190,7 @@ function QuoteBuilder() {
         // Populate form data
         setFormData({
           quote_number: data.quote_number,
+          client_id: data.client_id || '',
           customer_name: data.customer_name,
           title: data.title || '',
           date: data.date,
@@ -319,6 +330,18 @@ function QuoteBuilder() {
     }
   }, [activeStep]);
 
+  const handleClientChange = (client) => {
+    const publicLabel = t('jobInfo.publicGeneral');
+
+    setFormData((current) => ({
+      ...current,
+      client_id: client?.id || '',
+      customer_name: client?.id
+        ? client.name
+        : (current.client_id ? publicLabel : current.customer_name)
+    }));
+  };
+
   // Handle input changes for the form
   const handleInputChange = (e) => {    const { name, value } = e.target;
     setFormData({
@@ -425,6 +448,7 @@ function QuoteBuilder() {
       // Prepare quote data. The quote number is assigned by the server.
       const quoteData = {
         title: formData.title,
+        client_id: formData.client_id || null,
         customer_name: formData.customer_name,
         date: formData.date,
         description: formData.description,
@@ -530,6 +554,8 @@ function QuoteBuilder() {
           <JobInfo 
             formData={formData} 
             handleInputChange={handleInputChange}
+            handleClientChange={handleClientChange}
+            clients={clients}
             isEditMode={isEditMode}
           />
         );

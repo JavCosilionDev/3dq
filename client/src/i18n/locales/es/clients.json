@@ -1,0 +1,47 @@
+{
+  "title": "Clientes",
+  "subtitle": "Clientes definidos y acumulado de compras.",
+  "add": "Agregar cliente",
+  "search": "Buscar por nombre, teléfono o correo",
+  "empty": "No hay clientes registrados.",
+  "table": {
+    "name": "Cliente",
+    "contact": "Contacto",
+    "quotes": "Cotizaciones",
+    "purchases": "Compras acumuladas",
+    "sales_one": "{{count}} venta",
+    "sales_other": "{{count}} ventas",
+    "status": "Estado",
+    "actions": "Acciones"
+  },
+  "status": {
+    "active": "Activo",
+    "archived": "Archivado"
+  },
+  "actions": {
+    "edit": "Editar cliente",
+    "archive": "Archivar o desarchivar cliente",
+    "delete": "Eliminar cliente",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "saving": "Guardando...",
+    "deleting": "Eliminando..."
+  },
+  "dialog": {
+    "addTitle": "Agregar cliente",
+    "editTitle": "Editar cliente",
+    "name": "Nombre",
+    "phone": "Teléfono",
+    "email": "Correo",
+    "notes": "Notas"
+  },
+  "deleteDialog": {
+    "title": "Eliminar cliente",
+    "content": "¿Eliminar el cliente \"{{name}}\"? Esta acción no se puede deshacer."
+  },
+  "errors": {
+    "load": "No se pudieron cargar los clientes",
+    "save": "No se pudo guardar el cliente",
+    "delete": "No se pudo eliminar el cliente"
+  }
+}

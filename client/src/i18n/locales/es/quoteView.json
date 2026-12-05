@@ -59,6 +59,9 @@
     "quantity": "Cantidad",
     "sales": "Ventas",
     "description": "Descripción",
+    "type": "Tipo",
+    "publicGeneral": "Público general",
+    "definedClient": "Cliente definido",
     "notes": "Notas"
   },
   "documentProducts": {

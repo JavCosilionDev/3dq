@@ -12,7 +12,6 @@ import {
   DialogContent,
   DialogContentText,
   DialogTitle,
-  Divider,
   Grid,
   IconButton,
   Menu,
@@ -386,7 +385,6 @@ function ViewQuote() {
   const soldTotal = sales.reduce((sum, sale) => sum + Number(sale.amount || 0), 0);
   const ivaTotal = sales.reduce((sum, sale) => sum + Number(sale.iva_amount || 0), 0);
   const netTotal = sales.reduce((sum, sale) => sum + Number(sale.subtotal || 0), 0);
-  const balance = total - soldTotal;
   const taxRate = Number(documentData?.iva_pct ?? settings.tax_rate) || 0;
   const estimatedIva = quotedIva(total, taxRate);
   const soldCount = sales.length;
@@ -469,14 +467,14 @@ function ViewQuote() {
       )}
 
       <Grid container spacing={3} sx={{ mb: 3 }}>
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid item xs={12} sm={6} md={4}>
           <Paper sx={{ p: 2.5, height: '100%' }}>
             <Typography variant="body2" color="text.secondary">{t('summary.totalQuoted')}</Typography>
             <Typography variant="h5" fontWeight="bold">{money(total, currency)}</Typography>
             <Typography variant="caption" color="text.secondary">{quote.quote_number}</Typography>
           </Paper>
         </Grid>
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid item xs={12} sm={6} md={4}>
           <Paper sx={{ p: 2.5, height: '100%' }}>
             <Typography variant="body2" color="text.secondary">{t('summary.sold')}</Typography>
             <Typography variant="h5" fontWeight="bold">{money(soldTotal, currency)}</Typography>
@@ -485,7 +483,7 @@ function ViewQuote() {
             </Typography>
           </Paper>
         </Grid>
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid item xs={12} sm={6} md={4}>
           <Paper sx={{ p: 2.5, height: '100%' }}>
             <Typography variant="body2" color="text.secondary">{t('summary.salesIva')}</Typography>
             <Typography variant="h5" fontWeight="bold">{money(ivaTotal, currency)}</Typography>
@@ -493,17 +491,6 @@ function ViewQuote() {
               {sales.length > 0
                 ? t('summary.net', { value: money(netTotal, currency) })
                 : t('summary.estimated', { value: money(estimatedIva, currency) })}
-            </Typography>
-          </Paper>
-        </Grid>
-        <Grid item xs={12} sm={6} md={3}>
-          <Paper sx={{ p: 2.5, height: '100%' }}>
-            <Typography variant="body2" color="text.secondary">{t('summary.balance')}</Typography>
-            <Typography variant="h5" fontWeight="bold" color={balance > 0 ? 'warning.main' : 'success.main'}>
-              {money(balance, currency)}
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
-              {balance > 0 ? t('summary.pendingCollection') : t('summary.collected')}
             </Typography>
           </Paper>
         </Grid>
@@ -517,6 +504,12 @@ function ViewQuote() {
               <Grid item xs={12} sm={6} md={3}>
                 <Typography variant="caption" color="text.secondary">{t('customer.customer')}</Typography>
                 <Typography>{quote.customer_name}</Typography>
+              </Grid>
+              <Grid item xs={12} sm={6} md={3}>
+                <Typography variant="caption" color="text.secondary">{t('customer.type')}</Typography>
+                <Typography>
+                  {quote.client ? t('customer.definedClient') : t('customer.publicGeneral')}
+                </Typography>
               </Grid>
               <Grid item xs={12} sm={6} md={3}>
                 <Typography variant="caption" color="text.secondary">{t('customer.date')}</Typography>
@@ -859,30 +852,6 @@ function ViewQuote() {
 
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2 }}>
               {t('image.primaryHint')}
-            </Typography>
-          </Paper>
-
-          <Paper sx={{ p: 3 }}>
-            <Typography variant="h6" sx={{ mb: 2 }}>{t('account.title')}</Typography>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-              <Typography variant="body2">{t('account.totalQuoted')}</Typography>
-              <Typography variant="body2">{money(total, currency)}</Typography>
-            </Box>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-              <Typography variant="body2">{t('account.soldSubtotal')}</Typography>
-              <Typography variant="body2">{money(netTotal, currency)}</Typography>
-            </Box>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-              <Typography variant="body2">{t('account.soldIva')}</Typography>
-              <Typography variant="body2">{money(ivaTotal, currency)}</Typography>
-            </Box>
-            <Divider sx={{ my: 1 }} />
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-              <Typography variant="body2" fontWeight="bold">{t('account.balance')}</Typography>
-              <Typography variant="body2" fontWeight="bold">{money(balance, currency)}</Typography>
-            </Box>
-            <Typography variant="caption" color="text.secondary">
-              {t('account.ivaNote')}
             </Typography>
           </Paper>
         </Grid>

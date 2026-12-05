@@ -20,6 +20,7 @@ import QuoteBuilder from './pages/QuoteBuilder';
 import QuickCost from './pages/QuickCost';
 import ViewQuote from './pages/ViewQuote';
 import SalesPage from './pages/SalesPage';
+import ClientsPage from './pages/ClientsPage';
 import AnalyticsPage from './pages/AnalyticsPage';
 import MergeQuotesPage from './pages/MergeQuotesPage';
 import i18n from './i18n';
@@ -118,6 +119,7 @@ function App() {
                   <Route path="/quotes" element={<Dashboard />} />
                   <Route path="/quotes/merge" element={<MergeQuotesPage />} />
                   <Route path="/sales" element={<SalesPage />} />
+                  <Route path="/clients" element={<ClientsPage />} />
                   <Route path="/analytics" element={<AnalyticsPage />} />
                   <Route path="/filaments" element={<FilamentPage />} />
                   <Route path="/printers" element={<PrinterPage />} />

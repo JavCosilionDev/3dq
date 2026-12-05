@@ -31,6 +31,8 @@ function TopBar() {
         return t('titles.mergeQuotes');
       case '/sales':
         return t('titles.sales');
+      case '/clients':
+        return t('titles.clients');
       case '/analytics':
         return t('titles.analytics');
       case '/filaments':

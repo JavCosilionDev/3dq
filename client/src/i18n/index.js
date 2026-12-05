@@ -16,6 +16,7 @@ import enAnalytics from './locales/en/analytics.json';
 import enFilaments from './locales/en/filaments.json';
 import enPrinters from './locales/en/printers.json';
 import enHardware from './locales/en/hardware.json';
+import enClients from './locales/en/clients.json';
 
 import esCommon from './locales/es/common.json';
 import esNav from './locales/es/nav.json';
@@ -32,6 +33,7 @@ import esAnalytics from './locales/es/analytics.json';
 import esFilaments from './locales/es/filaments.json';
 import esPrinters from './locales/es/printers.json';
 import esHardware from './locales/es/hardware.json';
+import esClients from './locales/es/clients.json';
 
 export const SUPPORTED_LANGUAGES = ['en', 'es'];
 export const LANGUAGE_STORAGE_KEY = 'qmaticfdm-ui-language';
@@ -53,6 +55,7 @@ const resources = {
     filaments: enFilaments,
     printers: enPrinters,
     hardware: enHardware,
+    clients: enClients,
   },
   es: {
     common: esCommon,
@@ -70,6 +73,7 @@ const resources = {
     filaments: esFilaments,
     printers: esPrinters,
     hardware: esHardware,
+    clients: esClients,
   },
 };
 
@@ -93,7 +97,7 @@ i18n
     ns: [
       'common', 'nav', 'settings', 'home', 'dashboard', 'quickCost',
       'quoteBuilder', 'quoteView', 'quoteDocument', 'mergeQuotes', 'sales',
-      'analytics', 'filaments', 'printers', 'hardware',
+      'analytics', 'filaments', 'printers', 'hardware', 'clients',
     ],
     interpolation: { escapeValue: false },
     returnNull: false,

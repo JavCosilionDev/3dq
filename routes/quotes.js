@@ -24,6 +24,15 @@ function normalizeShipping(input) {
   return Object.values(shipping).some(Boolean) ? shipping : null;
 }
 
+function resolveClient(db, clientId) {
+  if (clientId === undefined || clientId === null || clientId === '') {
+    return null;
+  }
+
+  const client = db.prepare('SELECT * FROM clients WHERE id = ?').get(Number(clientId));
+  return client || null;
+}
+
 function saveQuoteShipping(db, quoteId, input) {
   const shipping = normalizeShipping(input);
   db.prepare('DELETE FROM quote_shipping WHERE quote_id = ?').run(quoteId);
@@ -138,6 +147,9 @@ router.get('/:id', (req, res) => {
       document: calculated?.document || document,
       totals: calculated?.totals || null,
       shipping,
+      client: quote.client_id
+        ? db.prepare('SELECT * FROM clients WHERE id = ?').get(quote.client_id) || null
+        : null,
       source_quotes: sourceQuotes,
       template_version: documentRow?.template_version || null
     };
@@ -166,13 +178,16 @@ router.post('/', (req, res) => {
       hardware,
       print_setup,
       labour,
-      shipping
+      shipping,
+      client_id
     } = req.body;
-    
-    // The quote number is always assigned by the server.
-    if (!customer_name) {
-      return res.status(400).json({ error: 'Customer name is required' });
+
+    const client = resolveClient(db, client_id);
+    if (client_id !== undefined && client_id !== null && client_id !== '' && !client) {
+      return res.status(400).json({ error: 'Client not found' });
     }
+
+    const customerName = client ? client.name : (customer_name || 'Público general');
     
     // Start a transaction
     const createdQuoteId = db.transaction(() => {
@@ -182,21 +197,22 @@ router.post('/', (req, res) => {
       const quoteStmt = db.prepare(`
         INSERT INTO quotes (
           quote_number, title, customer_name, date, description, notes,
-          markup_percent, discount_percent, total_cost, quantity
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          markup_percent, discount_percent, total_cost, quantity, client_id
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
       
       const quoteInfo = quoteStmt.run(
         quoteNumber,
-        title || `${quoteNumber} - ${customer_name}`,
-        customer_name,
+        title || `${quoteNumber} - ${customerName}`,
+        customerName,
         date,
         description || null,
         notes || null,
         markup_percent,
         discount_percent || 0,
         total_cost,
-        quantity || 1
+        quantity || 1,
+        client?.id || null
       );
       
       const quoteId = quoteInfo.lastInsertRowid;
@@ -314,8 +330,8 @@ router.post('/:id/duplicate', (req, res) => {
       const quoteInfo = db.prepare(`
         INSERT INTO quotes (
           quote_number, title, customer_name, date, description, notes,
-          markup_percent, discount_percent, total_cost, quantity
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          markup_percent, discount_percent, total_cost, quantity, client_id
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         getNextQuoteNumber(db),
         sourceQuote.title,
@@ -326,7 +342,8 @@ router.post('/:id/duplicate', (req, res) => {
         sourceQuote.markup_percent,
         sourceQuote.discount_percent,
         sourceQuote.total_cost,
-        sourceQuote.quantity || 1
+        sourceQuote.quantity || 1,
+        sourceQuote.client_id || null
       );
 
       const newQuoteId = quoteInfo.lastInsertRowid;
@@ -424,13 +441,16 @@ router.put('/:id', (req, res) => {
       print_setup,
       labour,
       quantity,
-      shipping
+      shipping,
+      client_id
     } = req.body;
-    
-    // Validate required fields
-    if (!customer_name) {
-      return res.status(400).json({ error: 'Customer name is required' });
+
+    const client = resolveClient(db, client_id);
+    if (client_id !== undefined && client_id !== null && client_id !== '' && !client) {
+      return res.status(400).json({ error: 'Client not found' });
     }
+
+    const customerName = client ? client.name : (customer_name || 'Público general');
     
     // Check if quote exists
     const existingQuote = db.prepare('SELECT * FROM quotes WHERE id = ?').get(req.params.id);
@@ -453,6 +473,7 @@ router.put('/:id', (req, res) => {
           discount_percent = ?,
           total_cost = ?,
           quantity = ?,
+          client_id = ?,
           updated_at = CURRENT_TIMESTAMP
         WHERE id = ?
       `);
@@ -460,7 +481,7 @@ router.put('/:id', (req, res) => {
       quoteStmt.run(
         existingQuote.quote_number,
         title || existingQuote.title,
-        customer_name,
+        customerName,
         date || existingQuote.date,
         description || null,
         notes,
@@ -468,6 +489,7 @@ router.put('/:id', (req, res) => {
         discount_percent || 0,
         total_cost,
         quantity || 1,
+        client?.id || null,
         req.params.id
       );
       

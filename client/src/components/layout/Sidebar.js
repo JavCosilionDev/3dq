@@ -26,7 +26,8 @@ import {
   FlashOn as FlashOnIcon,
   Home as HomeIcon,
   PointOfSale as PointOfSaleIcon,
-  Insights as InsightsIcon
+  Insights as InsightsIcon,
+  People as PeopleIcon
 } from '@mui/icons-material';
 import SettingsContext from '../../context/SettingsContext';
 import SidebarContext from '../../context/SidebarContext';
@@ -63,6 +64,11 @@ function Sidebar() {
       text: t('sales'),
       icon: <PointOfSaleIcon />,
       path: '/sales'
+    },
+    {
+      text: t('clients'),
+      icon: <PeopleIcon />,
+      path: '/clients'
     },
     {
       text: t('analytics'),

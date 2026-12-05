@@ -314,6 +314,74 @@ test('Fase 1: CORS, cabeceras y límites de body', async (t) => {
     assert.equal(updatedDetail.shipping.notes, 'Dejar en recepción');
   });
 
+  await t.test('acumula compras por cliente y separa al público general', async () => {
+    const createdClient = await fetch(`${base}/api/clients`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Cliente definido',
+        phone: '555-0100',
+        email: 'cliente@example.com',
+      }),
+    });
+    assert.equal(createdClient.status, 201);
+    const client = (await createdClient.json()).client;
+
+    const createdQuote = await fetch(`${base}/api/quotes`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        client_id: client.id,
+        customer_name: 'Nombre ignorado',
+        date: '2026-12-05',
+        markup_percent: 0,
+        total_cost: 116,
+        quantity: 1,
+      }),
+    });
+    assert.equal(createdQuote.status, 201);
+    const quoteId = (await createdQuote.json()).id;
+
+    const detail = await (await fetch(`${base}/api/quotes/${quoteId}`)).json();
+    assert.equal(detail.client_id, client.id);
+    assert.equal(detail.customer_name, 'Cliente definido');
+    assert.equal(detail.client.id, client.id);
+
+    const sale = await fetch(`${base}/api/quotes/${quoteId}/sales`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+    assert.equal(sale.status, 201);
+
+    const clientList = await (await fetch(`${base}/api/clients`)).json();
+    const listedClient = clientList.clients.find((entry) => entry.id === client.id);
+    assert.equal(listedClient.quotes_count, 1);
+    assert.equal(listedClient.sales_count, 1);
+    assert.equal(listedClient.total_purchases, 116);
+
+    const clientDetail = await (await fetch(`${base}/api/clients/${client.id}`)).json();
+    assert.equal(clientDetail.quotes.length, 1);
+    assert.equal(clientDetail.quotes[0].id, quoteId);
+
+    const publicQuote = await fetch(`${base}/api/quotes`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        date: '2026-12-05',
+        markup_percent: 0,
+        total_cost: 116,
+        quantity: 1,
+      }),
+    });
+    assert.equal(publicQuote.status, 201);
+    const publicId = (await publicQuote.json()).id;
+    const publicDetail = await (await fetch(`${base}/api/quotes/${publicId}`)).json();
+    assert.equal(publicDetail.client_id, null);
+    assert.equal(publicDetail.client, null);
+    assert.equal(publicDetail.customer_name, 'Público general');
+  });
+
   await t.test('elimina la cotización y sus archivos de imagen', async () => {
     const created = await fetch(`${base}/api/quotes`, {
       method: 'POST',
