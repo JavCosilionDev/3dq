@@ -111,8 +111,9 @@
     "uploading": "Subiendo...",
     "markPrimary": "Marcar o desmarcar como principal",
     "deleteImage": "Eliminar imagen",
+    "deleteTitle": "Eliminar imagen",
     "primaryHint": "Puedes marcar varias imágenes como principales; se acomodan automáticamente en la imagen PNG.",
-    "confirmDelete": "¿Eliminar esta imagen?"
+    "confirmDelete": "¿Eliminar esta imagen? Esta acción no se puede deshacer."
   },
   "account": {
     "title": "Resumen de cuenta",

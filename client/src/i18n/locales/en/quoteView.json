@@ -111,8 +111,9 @@
     "uploading": "Uploading...",
     "markPrimary": "Mark or unmark as primary",
     "deleteImage": "Delete image",
+    "deleteTitle": "Delete image",
     "primaryHint": "You can mark several images as primary; they are arranged automatically in the PNG image.",
-    "confirmDelete": "Delete this image?"
+    "confirmDelete": "Delete this image? This action cannot be undone."
   },
   "account": {
     "title": "Account summary",

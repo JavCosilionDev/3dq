@@ -87,6 +87,7 @@ function ViewQuote() {
   const [generatingPdf, setGeneratingPdf] = useState(false);
   const [generatingPng, setGeneratingPng] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [imageToDelete, setImageToDelete] = useState(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const fileInputRef = useRef(null);
   const [saleDialogOpen, setSaleDialogOpen] = useState(false);
@@ -257,9 +258,15 @@ function ViewQuote() {
     }
   };
 
-  const removeImage = async (imageId) => {
-    if (!window.confirm(t('image.confirmDelete'))) return;
+  const requestRemoveImage = (imageId) => {
+    setImageToDelete(imageId);
+  };
 
+  const confirmRemoveImage = async () => {
+    const imageId = imageToDelete;
+    if (!imageId) return;
+
+    setImageToDelete(null);
     setActionError(null);
 
     try {
@@ -289,6 +296,11 @@ function ViewQuote() {
   };
 
   const updateSaleField = (field, value) => {
+    if (field === 'payment_method' && value !== 'Transferencia') {
+      setSaleForm((current) => ({ ...current, payment_method: value, bank_reference: '' }));
+      return;
+    }
+
     setSaleForm((current) => ({ ...current, [field]: value }));
   };
 
@@ -814,7 +826,7 @@ function ViewQuote() {
                       <IconButton
                         size="small"
                         color="error"
-                        onClick={() => removeImage(image.id)}
+                        onClick={() => requestRemoveImage(image.id)}
                         aria-label={t('image.deleteImage')}
                         sx={{ backgroundColor: 'rgba(0,0,0,0.55)' }}
                       >
@@ -913,15 +925,17 @@ function ViewQuote() {
                 <MenuItem value="Otro">{t('saleDialog.paymentMethods.other')}</MenuItem>
               </TextField>
             </Grid>
-            <Grid item xs={12} sm={6}>
-              <TextField
-                label={t('saleDialog.bankReference')}
-                fullWidth
-                value={saleForm.bank_reference}
-                onChange={(event) => updateSaleField('bank_reference', event.target.value)}
-                helperText={t('saleDialog.bankReferenceHelper')}
-              />
-            </Grid>
+            {saleForm.payment_method === 'Transferencia' && (
+              <Grid item xs={12} sm={6}>
+                <TextField
+                  label={t('saleDialog.bankReference')}
+                  fullWidth
+                  value={saleForm.bank_reference}
+                  onChange={(event) => updateSaleField('bank_reference', event.target.value)}
+                  helperText={t('saleDialog.bankReferenceHelper')}
+                />
+              </Grid>
+            )}
             <Grid item xs={12} sm={6}>
               <TextField
                 label={t('saleDialog.iva')}
@@ -947,6 +961,17 @@ function ViewQuote() {
           <Button variant="contained" onClick={handleSaveSale} disabled={savingSale}>
             {savingSale ? t('actions.saving') : t('actions.saveSale')}
           </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={Boolean(imageToDelete)} onClose={() => setImageToDelete(null)}>
+        <DialogTitle>{t('image.deleteTitle')}</DialogTitle>
+        <DialogContent>
+          <DialogContentText>{t('image.confirmDelete')}</DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setImageToDelete(null)}>{t('actions.cancel')}</Button>
+          <Button onClick={confirmRemoveImage} color="error">{t('actions.delete')}</Button>
         </DialogActions>
       </Dialog>
 
